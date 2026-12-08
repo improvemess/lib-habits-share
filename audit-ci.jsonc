@@ -12,6 +12,46 @@
     // remove these once it no longer resolves a vulnerable `npm`. See #118.
     "GHSA-mh99-v99m-4gvg", // brace-expansion DoS, via npm@11.19.0 > minimatch
     "GHSA-rgw5-rvv9-x895", // brace-expansion DoS, via npm@11.19.0 > minimatch
-    "GHSA-mwp4-54f8-5fhr" // ip-address SSRF bypass, via npm@11.19.0 > make-fetch-happen
+    "GHSA-mwp4-54f8-5fhr", // ip-address SSRF bypass, via npm@11.19.0 > make-fetch-happen
+
+    // tar, bundled inside the same `npm` CLI package (npm@11.21.3 > tar@7.5.22),
+    // for the same reason as above: bundleDependencies means neither
+    // `npm audit fix` nor package.json `overrides` can reach it, and no
+    // `@semantic-release/npm` release currently resolves a `npm` whose bundled
+    // `tar` is patched. Dev-only (used at release/publish time), not part of
+    // the published package. Re-check after bumping `@semantic-release/npm`
+    // and remove once it no longer resolves a vulnerable `tar`. See #10.
+    "GHSA-25mm-r35j-6hgm",
+    "GHSA-343g-5v7x-x325",
+    "GHSA-3wwj-8j6r-q339",
+    "GHSA-4pf9-5fpx-xmr6",
+    "GHSA-5qxq-cgm8-6j7r",
+    "GHSA-6wwr-g865-f46r",
+    "GHSA-72fp-85cc-g945",
+    "GHSA-7c32-79xj-j3jp",
+    "GHSA-9239-v992-p74f",
+    "GHSA-98v3-7xjr-fg83",
+    "GHSA-9hmx-4f52-v64x",
+    "GHSA-ffhw-4r4q-5cwv",
+    "GHSA-gvrf-jx37-rjv5",
+    "GHSA-hqgx-p3r3-2cfg",
+    "GHSA-jmj2-9c5q-vw73",
+    "GHSA-mhqm-9wj8-w7r4",
+    "GHSA-mpg7-vg3p-wc3m",
+    "GHSA-ph3c-p786-j4rp",
+    "GHSA-qv2w-fc3h-pm27",
+    "GHSA-rgjp-p5j7-w36x",
+    "GHSA-wpwg-r92p-fjjh",
+    "GHSA-xm6h-2993-3ch9",
+
+    // cross-spawn, a transitive dependency of eslint/execa/audit-ci
+    // (cross-spawn@7.0.6, the latest published release). No newer version
+    // exists yet to upgrade to, and it isn't part of the published package
+    // (dev-only: linting and the release pipeline). Re-check after the next
+    // `cross-spawn` release and remove once a patched version is available.
+    // See #10.
+    "GHSA-ghv9-86vm-4v8m", // command injection on Windows via batch files
+    "GHSA-m6qr-m48x-3xhh", // argument injection on Windows via backslash+quote
+    "GHSA-w3gc-668g-rf8f" // command injection on Windows for non-plain commands
   ]
 }
