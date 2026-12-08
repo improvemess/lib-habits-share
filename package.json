@@ -40,7 +40,10 @@
     "type": "git",
     "url": "git+https://github.com/improvemess/lib-habits-share.git"
   },
-  "keywords": ["uhabits", "e2e-encryption"],
+  "keywords": [
+    "uhabits",
+    "e2e-encryption"
+  ],
   "author": "Oliver Lorenz",
   "license": "ISC",
   "bugs": {

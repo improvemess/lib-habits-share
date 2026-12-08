@@ -1,7 +1,6 @@
 # CLAUDE.md
 
-TypeScript library template. Published as `@improvemess/lib-habits-share` to the GitHub npm registry.
-
+Domain logic for reading end-to-end encrypted uhabits shares (decryption, payload parsing, sync with a uhabits-server, habit summaries). No persistence, no HTTP server. Published as `@improvemess/lib-habits-share` to the GitHub npm registry. The server this reads from is [improvemess/habits-server](https://github.com/improvemess/habits-server); the reference crypto/payload implementation lives in [oliverlorenz/uhabits](https://github.com/oliverlorenz/uhabits)'s `uhabits-core` module.
 
 ## Commands
 

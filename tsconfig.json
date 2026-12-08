@@ -5,6 +5,7 @@
     "moduleResolution": "nodenext" ,
     "rootDir": "./src" ,
     "outDir": "./dist" ,
+    "types": ["node"] ,
     "esModuleInterop": true ,
     "forceConsistentCasingInFileNames": true ,
     "strict": true ,
