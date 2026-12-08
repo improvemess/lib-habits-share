@@ -1,0 +1,12 @@
+{
+  "$schema": "https://unpkg.com/knip/schema.json",
+  "ignoreDependencies": [
+    "conventional-changelog-conventionalcommits",
+    "eslint-config-prettier",
+    "vitest-mock-extended",
+    "type-fest"
+  ],
+  "rules": {
+    "enumMembers": "off"
+  }
+}
