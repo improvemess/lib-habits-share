@@ -1,5 +1,5 @@
 {
-  "name": "@oliverlorenz/<REPO_NAME>",
+  "name": "@oliverlorenz/lib-habits-share",
   "version": "0.0.0-semantically-released",
   "type": "module",
   "types": "dist/index.d.ts",
@@ -38,15 +38,15 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/oliverlorenz/<REPO_NAME>.git"
+    "url": "git+https://github.com/oliverlorenz/lib-habits-share.git"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/oliverlorenz/<REPO_NAME>/issues"
+    "url": "https://github.com/oliverlorenz/lib-habits-share/issues"
   },
-  "homepage": "https://github.com/oliverlorenz/<REPO_NAME>#readme",
+  "homepage": "https://github.com/oliverlorenz/lib-habits-share#readme",
   "description": "",
   "engines": {
     "node": ">=22.0.0"
