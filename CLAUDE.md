@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-TypeScript library template. Published as `@oliverlorenz/lib-habits-share` to the GitHub npm registry.
+TypeScript library template. Published as `@improvemess/lib-habits-share` to the GitHub npm registry.
 
 
 ## Commands

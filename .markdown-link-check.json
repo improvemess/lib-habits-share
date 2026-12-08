@@ -1,7 +1,7 @@
 {
   "ignorePatterns": [
     { "pattern": "^https://npm.pkg.github.com" },
-    { "pattern": "^https://github.com/oliverlorenz" }
+    { "pattern": "^https://github.com/improvemess" }
   ],
   "retryOn429": true,
   "retryCount": 3,

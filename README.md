@@ -7,7 +7,7 @@ a description
 To install lib-habits-share, use npm:
 
 ```bash
-npm install @oliverlorenz/lib-habits-share
+npm install @improvemess/lib-habits-share
 ```
 
 ## Usage
@@ -15,5 +15,5 @@ npm install @oliverlorenz/lib-habits-share
 This package is ESM-only. Use `import`, not `require`.
 
 ```typescript
-import {} from '@oliverlorenz/lib-habits-share';
+import {} from '@improvemess/lib-habits-share';
 ```

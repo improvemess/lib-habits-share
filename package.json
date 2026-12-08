@@ -1,5 +1,5 @@
 {
-  "name": "@oliverlorenz/lib-habits-share",
+  "name": "@improvemess/lib-habits-share",
   "version": "0.0.0-semantically-released",
   "type": "module",
   "types": "dist/index.d.ts",
@@ -38,16 +38,16 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/oliverlorenz/lib-habits-share.git"
+    "url": "git+https://github.com/improvemess/lib-habits-share.git"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": ["uhabits", "e2e-encryption"],
+  "author": "Oliver Lorenz",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/oliverlorenz/lib-habits-share/issues"
+    "url": "https://github.com/improvemess/lib-habits-share/issues"
   },
-  "homepage": "https://github.com/oliverlorenz/lib-habits-share#readme",
-  "description": "",
+  "homepage": "https://github.com/improvemess/lib-habits-share#readme",
+  "description": "Domain logic for reading end-to-end encrypted uhabits shares: decryption, payload parsing, sync with a uhabits-server, and habit summaries.",
   "engines": {
     "node": ">=22.0.0"
   },
