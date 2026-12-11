@@ -1,0 +1,4 @@
+link-less-sharing-vectors.json is an unmodified copy of docs/link-less-sharing-vectors.json in
+https://github.com/improvemess/habits-server (generated there by
+scripts/generate-link-less-vectors.mjs, spec: docs/link-less-sharing.md). Keep it in sync with
+the spec. Every key, nonce and secret in it is test-only and protects nothing.
