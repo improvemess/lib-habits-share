@@ -50,12 +50,27 @@ const { shareId, readerToken } = await ShareSyncService.createInstance().redeemI
 );
 ```
 
+Splitting an invite link (`https://<server>/invite/<code>#k=<key>&v=1`) into its parts. It throws an
+`InvalidInviteUrlError` whose `reason` is `malformed-url`, `missing-code`, `missing-key` or
+`unsupported-version`:
+
+```typescript
+import { ShareSyncService, parseInviteUrl } from '@improvemess/lib-habits-share';
+
+const { serverBaseUrl, code, key } = parseInviteUrl(inviteUrl);
+const { shareId, readerToken } = await ShareSyncService.createInstance().redeemInviteOrFail(
+  serverBaseUrl,
+  code,
+);
+// `key` (the share key) is a secret; keep it with the reader token.
+```
+
 ### Domains
 
 - `crypto` — `ShareCipherService`: AES-256-GCM seal/open matching `v1.` + base64url(nonce‖ciphertext‖tag).
 - `share-context` — `ShareContextService`: builds the AAD binding a ciphertext to its share and purpose (plus the legacy AAD of app versions before the rename, still accepted when reading).
 - `habit-payload` — `HabitMetadataMapper` / `HabitEntryMapper`: decrypted JSON ↔ `HabitMetadata` / `HabitEntry`.
-- `share-sync` — `ShareSyncService`: redeems invites and reads shares from a habits-server instance.
+- `share-sync` — `ShareSyncService`: redeems invites and reads shares from a habits-server instance; `parseInviteUrl`: splits an invite link into server, code and key.
 - `share-reader` — `ShareReaderService`: the main entry point, composing the above into `readShare(OrFail)`.
 - `habit-summary` — `HabitSummaryService`: status, current streak, and 30-day completion rate from entries.
 
