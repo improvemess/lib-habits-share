@@ -1,0 +1,106 @@
+import { HabitSummaryService } from '../habit-summary/index.js';
+import { ShareReaderService, type ShareCredentials } from '../share-reader/index.js';
+import type { HabitEntriesResult, HabitListItem, ShareConfig } from './habit-overview.types.js';
+
+function toCredentials(share: ShareConfig): ShareCredentials {
+  return {
+    shareId: share.shareId,
+    serverBaseUrl: share.serverBaseUrl,
+    readerToken: share.readerToken,
+    key: Buffer.from(share.key, 'base64url'),
+  };
+}
+
+function findShare(shares: ShareConfig[], shareIdOrLabel: string): ShareConfig | undefined {
+  return shares.find((share) => share.shareId === shareIdOrLabel || share.label === shareIdOrLabel);
+}
+
+/**
+ * Resolves the current, decrypted state of a list of shares, each against its own
+ * habits-server, and derives a compact summary. Holds no state of its own: the caller
+ * supplies the share credentials on every call. One failing share does not fail the
+ * list; it is reported with `status: 'error'`.
+ */
+export class HabitOverviewService {
+  public static createInstance(
+    reader: ShareReaderService = ShareReaderService.createInstance(),
+    summarizer: HabitSummaryService = HabitSummaryService.createInstance(),
+  ): HabitOverviewService {
+    return new HabitOverviewService(reader, summarizer);
+  }
+
+  constructor(
+    private readonly reader: ShareReaderService,
+    private readonly summarizer: HabitSummaryService,
+  ) {}
+
+  public async listShares(shares: ShareConfig[]): Promise<HabitListItem[]> {
+    return Promise.all(shares.map((share) => this.describeShare(share)));
+  }
+
+  public async getEntries(
+    shares: ShareConfig[],
+    shareIdOrLabel: string,
+    since?: number,
+  ): Promise<HabitEntriesResult | undefined> {
+    const share = findShare(shares, shareIdOrLabel);
+    if (share === undefined) return undefined;
+
+    const shared = await this.reader.readShareOrFail(toCredentials(share), since);
+    const summary = this.summarizer.summarize(shared.entries);
+
+    return {
+      shareId: share.shareId,
+      label: share.label,
+      status: shared.status,
+      revision: shared.revision,
+      entries: shared.entries.map((entry) => ({
+        date: entry.date,
+        state: entry.state,
+        value: entry.value,
+      })),
+      currentStatus: summary.currentStatus,
+      lastCheckInDate: summary.lastCheckInDate,
+      currentStreakDays: summary.currentStreakDays,
+      completionRateLast30Days: summary.completionRateLast30Days,
+    };
+  }
+
+  private async describeShare(share: ShareConfig): Promise<HabitListItem> {
+    try {
+      const shared = await this.reader.readShareOrFail(toCredentials(share));
+      const summary = this.summarizer.summarize(shared.entries);
+      return {
+        shareId: share.shareId,
+        label: share.label,
+        status: shared.status,
+        name: shared.metadata?.name,
+        type: shared.metadata?.type,
+        color: shared.metadata?.color,
+        unit: shared.metadata?.unit,
+        historyStart: shared.metadata?.historyStart,
+        currentStatus: summary.currentStatus,
+        lastCheckInDate: summary.lastCheckInDate,
+        currentStreakDays: summary.currentStreakDays,
+        completionRateLast30Days: summary.completionRateLast30Days,
+        error: undefined,
+      };
+    } catch (err) {
+      return {
+        shareId: share.shareId,
+        label: share.label,
+        status: 'error',
+        name: undefined,
+        type: undefined,
+        color: undefined,
+        unit: undefined,
+        historyStart: undefined,
+        currentStatus: 'NONE',
+        lastCheckInDate: undefined,
+        currentStreakDays: 0,
+        completionRateLast30Days: 0,
+        error: err instanceof Error ? err.message : 'Unknown error',
+      };
+    }
+  }
+}
