@@ -4,3 +4,4 @@ export * from './habit-payload/index.js';
 export * from './share-sync/index.js';
 export * from './share-reader/index.js';
 export * from './habit-summary/index.js';
+export * from './habit-overview/index.js';

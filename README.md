@@ -72,6 +72,7 @@ const { shareId, readerToken } = await ShareSyncService.createInstance().redeemI
 - `habit-payload` — `HabitMetadataMapper` / `HabitEntryMapper`: decrypted JSON ↔ `HabitMetadata` / `HabitEntry`.
 - `share-sync` — `ShareSyncService`: redeems invites and reads shares from a habits-server instance; `parseInviteUrl`: splits an invite link into server, code and key.
 - `share-reader` — `ShareReaderService`: the main entry point, composing the above into `readShare(OrFail)`.
+- `habit-overview` — `HabitOverviewService`: lists and reads a set of shares with per-share error isolation, plus the `fields` selection and TSV rendering shared by the MCP servers.
 - `habit-summary` — `HabitSummaryService`: status, current streak, and 30-day completion rate from entries.
 
 A failed `redeemInviteOrFail` throws an `InviteRedeemError` with `reason` `invalid`, `already-redeemed`,
