@@ -65,12 +65,48 @@ const { shareId, readerToken } = await ShareSyncService.createInstance().redeemI
 // `key` (the share key) is a secret; keep it with the reader token.
 ```
 
+Link-less sharing (no invite link): a device identity is an X25519 key pair (for grants) plus an Ed25519
+key pair (for signatures). `ShareIdentityService` generates and restores it, computes the fingerprint
+(safety number, 60 digits over both public keys) and signs the messages habits-server verifies. Keys are
+raw 32 bytes (`Buffer`, or base64url as in the API); the library stores nothing, so keep the private keys
+yourself. Output matches the [spec test vectors](https://github.com/improvemess/habits-server/blob/main/docs/link-less-sharing.md)
+byte for byte.
+
+```typescript
+import { ShareIdentityService } from '@improvemess/lib-habits-share';
+
+const identities = ShareIdentityService.createInstance();
+const identity = identities.generateIdentity(); // { x25519: { privateKey, publicKey }, ed25519: { ... } }
+const fingerprint = identities.fingerprintOf(identity); // 60 digits
+console.log(identities.formatFingerprintOrFail(fingerprint)); // "15858 57809 ..." for display
+
+// Body fields of POST /api/v1/identities (proof of possession of the Ed25519 key)
+const registration = identities.signRegistrationOrFail(identity, 'https://habits.example.com/habits');
+
+// Answer a challenge to get a session
+const signature = identities.signChallengeOrFail(identity, {
+  serverBaseUrl: 'https://habits.example.com/habits',
+  identityId,
+  challengeId,
+  nonce,
+});
+
+// A friend's devices: only those whose endorsement chain leads to the pinned root are trusted
+const trusted = identities.verifyPeerDevices(serverBaseUrl, pinnedRootKeys, friendship.peer.devices);
+```
+
+Also: `restoreIdentity(OrFail)` (from the two private keys), `computeFingerprint(OrFail)` (from two public
+keys), `normalizeFingerprint(OrFail)` (user input to the canonical form), `normalizeServerBaseUrl(OrFail)`
+(the form that signed messages contain), `signEndorsement(OrFail)` / `verifyEndorsement`,
+`verifyRegistration` and `verifyChallenge`.
+
 ### Domains
 
 - `crypto` — `ShareCipherService`: AES-256-GCM seal/open matching `v1.` + base64url(nonce‖ciphertext‖tag).
 - `share-context` — `ShareContextService`: builds the AAD binding a ciphertext to its share and purpose (plus the legacy AAD of app versions before the rename, still accepted when reading).
 - `habit-payload` — `HabitMetadataMapper` / `HabitEntryMapper`: decrypted JSON ↔ `HabitMetadata` / `HabitEntry`.
 - `share-sync` — `ShareSyncService`: redeems invites and reads shares from a habits-server instance; `parseInviteUrl`: splits an invite link into server, code and key.
+- `friend-grant` — `ShareIdentityService`: device identities (X25519 + Ed25519), fingerprint and signed messages for link-less sharing.
 - `share-reader` — `ShareReaderService`: the main entry point, composing the above into `readShare(OrFail)`.
 - `habit-overview` — `HabitOverviewService`: lists and reads a set of shares with per-share error isolation, plus the `fields` selection and TSV rendering shared by the MCP servers.
 - `habit-summary` — `HabitSummaryService`: status, current streak, and 30-day completion rate from entries.
