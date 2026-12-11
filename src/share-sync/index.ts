@@ -7,6 +7,7 @@ export {
   GrantRedeemError,
   InvalidInviteUrlError,
   InviteRedeemError,
+  ShareAccessError,
   ShareNotFoundError,
   ShareSyncError,
 } from './share-sync.errors.js';
@@ -15,6 +16,7 @@ export type {
   GrantRedeemFailureReason,
   InvalidInviteUrlReason,
   InviteFailureReason,
+  ShareAccessFailureReason,
 } from './share-sync.errors.js';
 export { parseInviteUrl } from './share-sync.invite-url.js';
 export type {

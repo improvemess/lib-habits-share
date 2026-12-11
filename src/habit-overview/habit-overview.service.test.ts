@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import { DecryptionFailedError } from '../crypto/index.js';
+import { ShareAccessError, ShareNotFoundError } from '../share-sync/index.js';
 import type { HabitSummary, HabitSummaryService } from '../habit-summary/index.js';
 import type { ShareCredentials, SharedHabit, ShareReaderService } from '../share-reader/index.js';
 import { HabitOverviewService } from './habit-overview.service.js';
@@ -119,6 +121,28 @@ describe('HabitOverviewService.listShares', () => {
     const habits = await service.listShares([share]);
 
     expect(habits[0]).toMatchObject({ status: 'ended', name: undefined, type: undefined });
+  });
+});
+
+describe('HabitOverviewService.listShares error reasons', () => {
+  it.each([
+    [new ShareAccessError('access-revoked', 401), 'access-revoked'],
+    [new ShareAccessError('reader-expired', 401), 'reader-expired'],
+    [new ShareAccessError('stale-key', 409), 'stale-key'],
+    [new DecryptionFailedError('x'), 'stale-key'],
+    [new ShareNotFoundError('s'), 'not-found'],
+    [new Error('boom'), 'other'],
+  ])('reports %s as %s and isolates it from the other shares', async (failure, reason) => {
+    const other = { ...share, shareId: 'share-2' };
+    const reader = makeReader((credentials) =>
+      credentials.shareId === 'share-1' ? Promise.reject(failure) : Promise.resolve(sharedHabit),
+    );
+    const service = HabitOverviewService.createInstance(reader, makeSummarizer());
+
+    const habits = await service.listShares([share, other]);
+
+    expect(habits[0]).toMatchObject({ status: 'error', errorReason: reason });
+    expect(habits[1]).toMatchObject({ status: 'active', errorReason: undefined });
   });
 });
 

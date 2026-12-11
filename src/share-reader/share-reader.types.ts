@@ -17,6 +17,8 @@ export type DatedHabitEntry = HabitEntry & {
 export type SharedHabit = {
   status: ShareStatus;
   revision: number;
+  /** The key revision the server reports; `undefined` for servers without link-less sharing. */
+  keyRevision?: number | undefined;
   /** `undefined` once the share has ended (its `meta` is cleared server-side). */
   metadata: HabitMetadata | undefined;
   entries: DatedHabitEntry[];

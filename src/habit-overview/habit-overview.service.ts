@@ -1,6 +1,13 @@
+import { DecryptionFailedError } from '../crypto/index.js';
+import { ShareAccessError, ShareNotFoundError } from '../share-sync/index.js';
 import { HabitSummaryService } from '../habit-summary/index.js';
 import { ShareReaderService, type ShareCredentials } from '../share-reader/index.js';
-import type { HabitEntriesResult, HabitListItem, ShareConfig } from './habit-overview.types.js';
+import type {
+  HabitEntriesResult,
+  HabitListItem,
+  ShareConfig,
+  ShareErrorReason,
+} from './habit-overview.types.js';
 
 function toCredentials(share: ShareConfig): ShareCredentials {
   return {
@@ -9,6 +16,13 @@ function toCredentials(share: ShareConfig): ShareCredentials {
     readerToken: share.readerToken,
     key: Buffer.from(share.key, 'base64url'),
   };
+}
+
+function errorReasonOf(error: unknown): ShareErrorReason {
+  if (error instanceof ShareAccessError) return error.reason;
+  if (error instanceof ShareNotFoundError) return 'not-found';
+  if (error instanceof DecryptionFailedError) return 'stale-key';
+  return 'other';
 }
 
 function findShare(shares: ShareConfig[], shareIdOrLabel: string): ShareConfig | undefined {
@@ -84,6 +98,7 @@ export class HabitOverviewService {
         currentStreakDays: summary.currentStreakDays,
         completionRateLast30Days: summary.completionRateLast30Days,
         error: undefined,
+        errorReason: undefined,
       };
     } catch (err) {
       return {
@@ -100,6 +115,7 @@ export class HabitOverviewService {
         currentStreakDays: 0,
         completionRateLast30Days: 0,
         error: err instanceof Error ? err.message : 'Unknown error',
+        errorReason: errorReasonOf(err),
       };
     }
   }

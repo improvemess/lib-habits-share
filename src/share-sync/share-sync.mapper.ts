@@ -39,6 +39,9 @@ export class ShareSnapshotMapper {
     if (typeof body.revision !== 'number') {
       throw new ShareSyncError('Share response is missing "revision"');
     }
+    if (body.keyRevision !== undefined && typeof body.keyRevision !== 'number') {
+      throw new ShareSyncError('Share response has an invalid "keyRevision"');
+    }
     if (body.meta !== null && typeof body.meta !== 'string') {
       throw new ShareSyncError('Share response has an invalid "meta"');
     }
@@ -50,6 +53,7 @@ export class ShareSnapshotMapper {
       status: body.status as ShareStatus,
       meta: typeof body.meta === 'string' ? body.meta : undefined,
       revision: body.revision,
+      keyRevision: body.keyRevision,
       entries: body.entries.map(parseEntry),
     };
   }

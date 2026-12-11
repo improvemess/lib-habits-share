@@ -9,6 +9,10 @@ export type ShareConfig = {
   key: string;
 };
 
+/** Why a share could not be read, for a UI: `stale-key` also covers a key that no longer decrypts. */
+export type ShareErrorReason =
+  'access-revoked' | 'reader-expired' | 'stale-key' | 'not-found' | 'other';
+
 type ShareListStatus = 'active' | 'inactive' | 'ended' | 'error';
 
 export type HabitListItem = {
@@ -25,6 +29,7 @@ export type HabitListItem = {
   currentStreakDays: number;
   completionRateLast30Days: number;
   error: string | undefined;
+  errorReason: ShareErrorReason | undefined;
 };
 
 export type HabitEntryItem = {

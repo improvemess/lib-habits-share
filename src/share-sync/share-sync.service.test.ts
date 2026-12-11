@@ -1,5 +1,10 @@
 import { describe, expect, test, vi } from 'vitest';
-import { InviteRedeemError, ShareNotFoundError, ShareSyncError } from './share-sync.errors.js';
+import {
+  InviteRedeemError,
+  ShareAccessError,
+  ShareNotFoundError,
+  ShareSyncError,
+} from './share-sync.errors.js';
 import { ShareSyncService } from './share-sync.service.js';
 import { mockFetch, mockJsonResponse, mockShareSnapshot } from './share-sync.mocks.js';
 
@@ -107,6 +112,42 @@ describe('ShareSyncService', () => {
       await expect(
         service.getShareOrFail('https://example.com', 'share-1', 'rt_abc'),
       ).rejects.toThrow(ShareSyncError);
+    });
+
+    test.each([
+      [401, 'access_revoked', 'access-revoked'],
+      [401, 'reader_expired', 'reader-expired'],
+      [409, 'key_rotated', 'stale-key'],
+    ])('maps %i %s to a ShareAccessError with reason %s', async (status, code, reason) => {
+      const fetchImpl = mockFetch(mockJsonResponse({ error: 'x', code }, status));
+      const service = ShareSyncService.createInstance(fetchImpl);
+
+      const error = await service
+        .getShareOrFail('https://example.com', 'share-1', 'rt_abc')
+        .catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(ShareAccessError);
+      expect(error).toBeInstanceOf(ShareSyncError);
+      expect(error).toMatchObject({ reason, status });
+      expect((error as Error).message).not.toContain('rt_abc');
+    });
+
+    test('reports the key revision of the share when the server sends one', async () => {
+      const fetchImpl = mockFetch(mockJsonResponse({ ...mockShareSnapshot, keyRevision: 2 }));
+      const service = ShareSyncService.createInstance(fetchImpl);
+
+      const snapshot = await service.getShareOrFail('https://example.com', 's', 'rt_abc');
+
+      expect(snapshot.keyRevision).toBe(2);
+    });
+
+    test('rejects an invalid key revision', async () => {
+      const fetchImpl = mockFetch(mockJsonResponse({ ...mockShareSnapshot, keyRevision: 'x' }));
+      const service = ShareSyncService.createInstance(fetchImpl);
+
+      await expect(service.getShareOrFail('https://example.com', 's', 'rt_abc')).rejects.toThrow(
+        ShareSyncError,
+      );
     });
 
     test('retries once on a network failure before giving up', async () => {

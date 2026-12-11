@@ -110,3 +110,22 @@ export class GrantRedeemError extends ShareSyncError {
     this.name = 'GrantRedeemError';
   }
 }
+
+export type ShareAccessFailureReason = 'access-revoked' | 'reader-expired' | 'stale-key';
+
+/**
+ * Reading a share was refused for a reason a UI can show: `access-revoked` (the sharer removed
+ * you or the friendship ended: show "access removed"), `reader-expired` (the reader token was
+ * cleaned up after a long time of disuse: ask the sharer to share again) or `stale-key` (the
+ * sharer rotated the share key and no new grant arrived yet: fetch your inbox). `status` is the
+ * HTTP status of habits-server.
+ */
+export class ShareAccessError extends ShareSyncError {
+  constructor(
+    public readonly reason: ShareAccessFailureReason,
+    public readonly status: number,
+  ) {
+    super(`Reading the share was refused (${reason}, status ${status})`);
+    this.name = 'ShareAccessError';
+  }
+}

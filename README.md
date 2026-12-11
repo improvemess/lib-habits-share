@@ -168,6 +168,14 @@ for (const item of await sync.listInboxOrFail(serverBaseUrl, session.sessionToke
 }
 ```
 
+Reading after revocation or key rotation: `getShareOrFail` / `readShareOrFail` throw a `ShareAccessError`
+(extends `ShareSyncError`) whose `reason` is `access-revoked` (show "access removed"), `reader-expired` (ask
+the sharer to share again) or `stale-key` (the key was rotated: fetch the inbox, a grant with a higher
+`keyRevision` for the known share replaces key, reader token and revision; then read from `since=0`).
+`SharedHabit.keyRevision` and `ShareSnapshot.keyRevision` report the revision (`undefined` on older servers).
+`HabitOverviewService.listShares` isolates each share and sets `errorReason` (`access-revoked`,
+`reader-expired`, `stale-key` — also for a key that no longer decrypts —, `not-found`, `other`) on failed items.
+
 ### Domains
 
 - `crypto` — `ShareCipherService`: AES-256-GCM seal/open matching `v1.` + base64url(nonce‖ciphertext‖tag).

@@ -11,4 +11,5 @@ export type {
   HabitEntryItem,
   HabitListItem,
   ShareConfig,
+  ShareErrorReason,
 } from './habit-overview.types.js';
