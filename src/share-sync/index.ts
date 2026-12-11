@@ -5,6 +5,7 @@ export { FriendApiMapper } from './share-sync.friend.mapper.js';
 export {
   FriendApiError,
   GrantRedeemError,
+  InvalidFriendLinkError,
   InvalidInviteUrlError,
   InviteRedeemError,
   ShareAccessError,
@@ -14,10 +15,12 @@ export {
 export type {
   FriendApiErrorCode,
   GrantRedeemFailureReason,
+  InvalidFriendLinkReason,
   InvalidInviteUrlReason,
   InviteFailureReason,
   ShareAccessFailureReason,
 } from './share-sync.errors.js';
+export { parseFriendLink } from './share-sync.friend-link.js';
 export { parseInviteUrl } from './share-sync.invite-url.js';
 export type {
   AcceptedFriendRequest,
@@ -32,6 +35,7 @@ export type {
   IdentityChallenge,
   IdentitySession,
   InboxItem,
+  FriendLink,
   InviteLink,
   ReaderCredentials,
   RedeemedGrant,

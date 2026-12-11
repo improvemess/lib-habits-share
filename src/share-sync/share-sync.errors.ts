@@ -129,3 +129,27 @@ export class ShareAccessError extends ShareSyncError {
     this.name = 'ShareAccessError';
   }
 }
+
+export type InvalidFriendLinkReason =
+  | 'malformed-url'
+  | 'missing-server'
+  | 'invalid-server'
+  | 'missing-code'
+  | 'invalid-code'
+  | 'missing-fingerprint'
+  | 'invalid-fingerprint'
+  | 'unsupported-version';
+
+/**
+ * The friends link could not be parsed; `reason` says why, so UIs can show a precise message.
+ * The message never contains the code or the fingerprint.
+ */
+export class InvalidFriendLinkError extends Error {
+  constructor(
+    public readonly reason: InvalidFriendLinkReason,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'InvalidFriendLinkError';
+  }
+}
