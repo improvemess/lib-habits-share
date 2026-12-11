@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { ShareNotFoundError, ShareSyncError } from './share-sync.errors.js';
+import { InviteRedeemError, ShareNotFoundError, ShareSyncError } from './share-sync.errors.js';
 import { ShareSyncService } from './share-sync.service.js';
 import { mockFetch, mockJsonResponse, mockShareSnapshot } from './share-sync.mocks.js';
 
@@ -26,6 +26,44 @@ describe('ShareSyncService', () => {
         ShareSyncError,
       );
       expect(await service.redeemInvite('https://example.com', 'code-1')).toBeUndefined();
+    });
+
+    test.each([
+      [404, 'invite_not_found', 'invalid'],
+      [410, 'invite_already_redeemed', 'already-redeemed'],
+      [410, 'invite_expired', 'expired'],
+      [410, 'share_ended', 'share-ended'],
+    ])('maps %i %s to the reason %s', async (status, code, reason) => {
+      const fetchImpl = mockFetch(mockJsonResponse({ error: 'x', code }, status));
+      const service = ShareSyncService.createInstance(fetchImpl);
+
+      const error = await service.redeemInviteOrFail('https://example.com', 'c').catch((e) => e);
+
+      expect(error).toBeInstanceOf(InviteRedeemError);
+      expect(error).toBeInstanceOf(ShareSyncError);
+      expect(error).toMatchObject({ reason, status });
+    });
+
+    test('treats a 404 from an older server without a code as invalid', async () => {
+      const fetchImpl = mockFetch(mockJsonResponse({ error: 'Invite not found' }, 404));
+      const service = ShareSyncService.createInstance(fetchImpl);
+
+      await expect(service.redeemInviteOrFail('https://example.com', 'c')).rejects.toMatchObject({
+        reason: 'invalid',
+      });
+    });
+
+    test('keeps a generic error for unknown codes and unreadable bodies', async () => {
+      const unknown = mockFetch(mockJsonResponse({ code: 'weird' }, 410));
+      const unreadable = mockFetch(() => new Response('<html>', { status: 502 }));
+
+      for (const fetchImpl of [unknown, unreadable]) {
+        const error = await ShareSyncService.createInstance(fetchImpl)
+          .redeemInviteOrFail('https://example.com', 'c')
+          .catch((e) => e);
+        expect(error).toBeInstanceOf(ShareSyncError);
+        expect(error).not.toBeInstanceOf(InviteRedeemError);
+      }
     });
 
     test('throws when the response is missing required fields', async () => {

@@ -1,4 +1,9 @@
-import { ShareSyncError, ShareNotFoundError } from './share-sync.errors.js';
+import {
+  InviteRedeemError,
+  ShareNotFoundError,
+  ShareSyncError,
+  type InviteFailureReason,
+} from './share-sync.errors.js';
 import { ShareSnapshotMapper } from './share-sync.mapper.js';
 import type { ReaderCredentials, ShareSnapshot } from './share-sync.types.js';
 
@@ -8,6 +13,27 @@ const DEFAULT_TIMEOUT_MS = 5000;
 
 function withoutTrailingSlash(url: string): string {
   return url.replace(/\/+$/, '');
+}
+
+const REASON_BY_CODE: Record<string, InviteFailureReason> = {
+  invite_not_found: 'invalid',
+  invite_already_redeemed: 'already-redeemed',
+  invite_expired: 'expired',
+  share_ended: 'share-ended',
+};
+
+/**
+ * Maps a failed redeem response to a typed error. Uses the machine-readable `code` of
+ * habits-server; older servers without it are told apart by status and message only as far
+ * as possible (404 is invalid, other 410s stay a generic {@link ShareSyncError}).
+ */
+async function redeemErrorFrom(response: Response): Promise<ShareSyncError> {
+  const body = (await response.json().catch(() => undefined)) as { code?: unknown } | undefined;
+  const code = typeof body?.code === 'string' ? body.code : undefined;
+  const reason = code === undefined ? undefined : REASON_BY_CODE[code];
+  if (reason !== undefined) return new InviteRedeemError(reason, response.status);
+  if (response.status === 404) return new InviteRedeemError('invalid', response.status);
+  return new ShareSyncError(`Invite redemption failed with status ${response.status}`);
 }
 
 /** Talks to one habits-server instance: redeems invites, reads shares. Never sees or needs the share key. */
@@ -49,7 +75,7 @@ export class ShareSyncService {
       body: JSON.stringify(body),
     });
     if (!response.ok) {
-      throw new ShareSyncError(`Invite redemption failed with status ${response.status}`);
+      throw await redeemErrorFrom(response);
     }
     const payload = (await response.json()) as Record<string, unknown>;
     if (typeof payload.shareId !== 'string' || typeof payload.readerToken !== 'string') {

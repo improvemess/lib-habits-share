@@ -74,5 +74,9 @@ const { shareId, readerToken } = await ShareSyncService.createInstance().redeemI
 - `share-reader` — `ShareReaderService`: the main entry point, composing the above into `readShare(OrFail)`.
 - `habit-summary` — `HabitSummaryService`: status, current streak, and 30-day completion rate from entries.
 
+A failed `redeemInviteOrFail` throws an `InviteRedeemError` with `reason` `invalid`, `already-redeemed`,
+`expired` or `share-ended` when habits-server reports it (it sends a machine-readable `code`), so a UI can
+tell the user to ask the sharer for a new invite. It extends `ShareSyncError`, so existing handlers keep working.
+
 Every operation that can fail has a base variant (returns `undefined`) and an `OrFail` variant (throws a
 descriptive error) — see the corresponding `*.errors.ts` files for the error types.
