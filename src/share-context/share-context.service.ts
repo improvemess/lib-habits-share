@@ -26,6 +26,18 @@ export class ShareContextService {
     return Buffer.from(`${CONTEXT_PREFIX}:entry:${shareId}:${date}`, 'utf8');
   }
 
+  /**
+   * The AAD of a sealed share-key grant: it binds the grant to one share, one key revision and one
+   * recipient device (its canonical 60-digit fingerprint), so an old grant cannot be replayed after
+   * a rotation and the server cannot relabel it.
+   */
+  public grantAad(shareId: string, keyRevision: number, recipientFingerprint: string): Buffer {
+    return Buffer.from(
+      `${CONTEXT_PREFIX}:grant:${shareId}:${keyRevision}:${recipientFingerprint}`,
+      'utf8',
+    );
+  }
+
   /** @deprecated Only for payloads sealed before the rename; removed once no client seals with it. */
   public legacyMetadataAad(shareId: string): Buffer {
     return Buffer.from(`${LEGACY_CONTEXT_PREFIX}:meta:${shareId}`, 'utf8');

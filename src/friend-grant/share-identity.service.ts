@@ -1,9 +1,10 @@
-import { createHash, generateKeyPairSync, sign, verify } from 'node:crypto';
+import { createHash, sign, verify } from 'node:crypto';
 import {
   CONTEXT_PREFIX,
   KEY_BYTES,
   ed25519PrivateKeyObject,
   ed25519PublicKeyObject,
+  generateRawKeyPair,
   rawPublicKey,
   signedMessage,
   toKeyBytes,
@@ -49,14 +50,7 @@ export class ShareIdentityService {
 
   /** Generates a fresh identity. Keep the private keys secret and store them yourself. */
   public generateIdentity(): ShareIdentity {
-    const x = generateKeyPairSync('x25519');
-    const ed = generateKeyPairSync('ed25519');
-    const rawPrivate = (key: typeof x.privateKey): Buffer =>
-      Buffer.from(key.export({ format: 'jwk' }).d ?? '', 'base64url');
-    return {
-      x25519: { privateKey: rawPrivate(x.privateKey), publicKey: rawPublicKey(x.privateKey) },
-      ed25519: { privateKey: rawPrivate(ed.privateKey), publicKey: rawPublicKey(ed.privateKey) },
-    };
+    return { x25519: generateRawKeyPair('x25519'), ed25519: generateRawKeyPair('ed25519') };
   }
 
   /** Rebuilds an identity from its two stored private keys (32 raw bytes each). */
