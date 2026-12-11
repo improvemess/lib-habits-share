@@ -1,17 +1,41 @@
 export { ShareSyncService } from './share-sync.service.js';
 export type { FetchLike } from './share-sync.service.js';
 export { ShareSnapshotMapper } from './share-sync.mapper.js';
+export { FriendApiMapper } from './share-sync.friend.mapper.js';
 export {
+  FriendApiError,
+  GrantRedeemError,
   InvalidInviteUrlError,
   InviteRedeemError,
   ShareNotFoundError,
   ShareSyncError,
 } from './share-sync.errors.js';
-export type { InvalidInviteUrlReason, InviteFailureReason } from './share-sync.errors.js';
+export type {
+  FriendApiErrorCode,
+  GrantRedeemFailureReason,
+  InvalidInviteUrlReason,
+  InviteFailureReason,
+} from './share-sync.errors.js';
 export { parseInviteUrl } from './share-sync.invite-url.js';
 export type {
+  AcceptedFriendRequest,
+  CreatedFriendCode,
+  FriendCodeOptions,
+  FriendPeerKeys,
+  FriendRequest,
+  FriendRequestDirection,
+  FriendRequestState,
+  Friendship,
+  FriendshipSummary,
+  IdentityChallenge,
+  IdentitySession,
+  InboxItem,
   InviteLink,
   ReaderCredentials,
+  RedeemedGrant,
+  RegisteredIdentity,
+  ResolvedFriendCode,
+  SentFriendRequest,
   ShareEntrySnapshot,
   ShareSnapshot,
   ShareStatus,

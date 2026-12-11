@@ -136,6 +136,38 @@ The lower-level `unwrapShareKey(OrFail)` only unseals (the AAD uses the inbox it
 `FriendGrantError` and never contain keys. `FriendGrantService.createInstance(entropy)` accepts the
 randomness (ephemeral key, nonce) for deterministic tests.
 
+The friends API of `ShareSyncService` (all take the server base URL first; every method has an `OrFail`
+variant, void operations return `boolean` in the base variant):
+
+- Identity: `registerIdentity` (body from `ShareIdentityService.signRegistration`), `createChallenge`,
+  `createSession`, and `signIn(OrFail)` (challenge + signature + session in one call, returns the
+  `it_...` session token, valid about 15 minutes), `deleteIdentity`.
+- Friends: `createFriendCode`, `resolveFriendCode`, `sendFriendRequest`, `listFriendRequests`,
+  `acceptFriendRequest`, `declineFriendRequest`, `cancelFriendRequest`, `listFriendships`,
+  `getFriendship` (the peer's devices, to be checked with `ShareIdentityService.verifyPeerDevices`),
+  `removeFriendship`.
+- Inbox: `listInbox`, `redeemGrant`, `discardGrant`.
+
+POSTs are never retried after a network error (challenges, codes and redemptions are single use).
+Failures throw a `FriendApiError` with the stable `code` of habits-server (`session_expired`,
+`friendship_ended`, ...) and the HTTP `status`; `redeemGrantOrFail` throws a `GrantRedeemError` whose `reason` is
+`unknown`, `already-redeemed`, `expired`, `friendship-ended`, `share-ended` or `key-rotated`. Both extend
+`ShareSyncError` and never contain tokens, keys or codes.
+
+```typescript
+import { FriendGrantService, ShareReaderService, ShareSyncService } from '@improvemess/lib-habits-share';
+
+const sync = ShareSyncService.createInstance();
+const session = await sync.signInOrFail(serverBaseUrl, identityId, identity);
+for (const item of await sync.listInboxOrFail(serverBaseUrl, session.sessionToken)) {
+  // sender: a device of the friendship that verified against the pinned root
+  const key = FriendGrantService.createInstance().openGrantOrFail({ item, serverBaseUrl, sender, recipient: identity });
+  const { readerToken, keyRevision } = await sync.redeemGrantOrFail(serverBaseUrl, session.sessionToken, item.grantId);
+  // store key, readerToken, keyRevision and serverBaseUrl together, then read:
+  await ShareReaderService.createInstance().readShareOrFail({ shareId: item.shareId, serverBaseUrl, readerToken, key });
+}
+```
+
 ### Domains
 
 - `crypto` — `ShareCipherService`: AES-256-GCM seal/open matching `v1.` + base64url(nonce‖ciphertext‖tag).
