@@ -27,3 +27,44 @@ export function mockFetch(makeResponse: (url: string) => Response): FetchLike {
     return Promise.resolve(makeResponse(url));
   }) as unknown as FetchLike;
 }
+
+const PEER = {
+  identityId: 'c2a7e5d4-1b3f-4e6a-8d9c-0f1e2d3c4b5a',
+  x25519PublicKey: '7qn3VPT_9tD83Iu6IatV4G3uIUHii4UwOgsHpWaNNQo',
+  ed25519PublicKey: 'UwCE11NbwVtWxI6nto7a71HEj7-zrtEWdPrb8sX4bcY',
+  fingerprint: '084723888308934708575006657291598409693060654272711481412300',
+  displayName: 'Alice',
+};
+
+export const mockPeerBody = PEER;
+
+export const mockInboxItemBody = {
+  grantId: 'grant-1',
+  friendshipId: 'friendship-1',
+  shareId: '9f8e7d6c-5b4a-4f3e-a2d1-c0b9a8f7e6d5',
+  keyRevision: 2,
+  grant: 'g1.abc',
+  senderIdentityId: 'sender-1',
+  senderSignature: 'sig',
+  createdAt: '2026-12-01T10:00:00.000Z',
+  expiresAt: '2027-03-01T10:00:00.000Z',
+};
+
+export const mockFriendshipBody = {
+  friendshipId: 'friendship-1',
+  state: 'active',
+  peer: {
+    personId: PEER.identityId,
+    displayName: 'Alice',
+    devices: [
+      {
+        identityId: PEER.identityId,
+        x25519PublicKey: PEER.x25519PublicKey,
+        ed25519PublicKey: PEER.ed25519PublicKey,
+        fingerprint: PEER.fingerprint,
+        endorsement: null,
+        state: 'active',
+      },
+    ],
+  },
+};
