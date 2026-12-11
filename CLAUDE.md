@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Domain logic for reading end-to-end encrypted uhabits shares (decryption, payload parsing, sync with a uhabits-server, habit summaries). No persistence, no HTTP server. Published as `@improvemess/lib-habits-share` to the GitHub npm registry. The server this reads from is [improvemess/habits-server](https://github.com/improvemess/habits-server); the reference crypto/payload implementation lives in [oliverlorenz/uhabits](https://github.com/oliverlorenz/uhabits)'s `uhabits-core` module.
+Domain logic for reading end-to-end encrypted Improvemess Habits shares (decryption, payload parsing, sync with a habits-server, habit summaries). No persistence, no HTTP server. Published as `@improvemess/lib-habits-share` to the GitHub npm registry. The server this reads from is [improvemess/habits-server](https://github.com/improvemess/habits-server); the reference crypto/payload implementation lives in the app, [improvemess/habits](https://github.com/improvemess/habits) (`ShareCipher`, `SharePayloads`). The AAD prefix is `improvemess-habits-share:v1`; payloads sealed with the legacy prefix of app versions before the rename are still opened as a fallback until every client has switched (improvemess/habits-share-server#6).
 
 ## Commands
 
@@ -33,13 +33,13 @@ Releases are fully automated via `semantic-release`. No manual steps required af
 
 Release runs after every successful CI run on `main`, daily at 05:00 UTC (to pick up auto-merged Dependabot updates, whose merges do not trigger workflows), and on manual dispatch.
 
-| PR title prefix | Version bump | In release notes |
-| --- | --- | --- |
-| `feat: …` | minor (1.**x**.0) | ✅ Features |
-| `fix: …` | patch (1.x.**x**) | ✅ Bug Fixes |
-| `perf: …` / `revert: …` | patch (1.x.**x**) | ✅ |
-| `feat!: …` or `BREAKING CHANGE:` in body | major (**x**.0.0) | ✅ Breaking |
-| `refactor: …` / `docs: …` / `chore: …` / `ci: …` / `test: …` / `build: …` | no release | — |
+| PR title prefix                                                           | Version bump      | In release notes |
+| ------------------------------------------------------------------------- | ----------------- | ---------------- |
+| `feat: …`                                                                 | minor (1.**x**.0) | ✅ Features      |
+| `fix: …`                                                                  | patch (1.x.**x**) | ✅ Bug Fixes     |
+| `perf: …` / `revert: …`                                                   | patch (1.x.**x**) | ✅               |
+| `feat!: …` or `BREAKING CHANGE:` in body                                  | major (**x**.0.0) | ✅ Breaking      |
+| `refactor: …` / `docs: …` / `chore: …` / `ci: …` / `test: …` / `build: …` | no release        | —                |
 
 **When writing PR titles:**
 

@@ -9,7 +9,7 @@ type RawEntry = {
   value?: unknown;
 };
 
-/** Maps the plaintext JSON of one entry's `data` to/from `HabitEntry`, matching uhabits-core's `SharePayloads`. */
+/** Maps the plaintext JSON of one entry's `data` to/from `HabitEntry`, matching the Improvemess Habits app's `SharePayloads`. */
 export class HabitEntryMapper {
   public static fromJson(encoded: string): HabitEntry | undefined {
     try {

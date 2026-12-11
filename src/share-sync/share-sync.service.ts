@@ -10,7 +10,7 @@ function withoutTrailingSlash(url: string): string {
   return url.replace(/\/+$/, '');
 }
 
-/** Talks to one uhabits-server instance: redeems invites, reads shares. Never sees or needs the share key. */
+/** Talks to one habits-server instance: redeems invites, reads shares. Never sees or needs the share key. */
 export class ShareSyncService {
   public static createInstance(
     fetchImpl: FetchLike = fetch,

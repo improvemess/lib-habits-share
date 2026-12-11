@@ -1,27 +1,48 @@
 import { describe, expect, test } from 'vitest';
 import { DecryptionFailedError } from './crypto.errors.js';
 import { ShareCipherService } from './crypto.service.js';
+import { ShareContextService } from '../share-context/index.js';
 import { referenceImplementationVector } from './crypto.mocks.js';
 
+const context = ShareContextService.createInstance();
 const key = Buffer.from(referenceImplementationVector.keyBase64Url, 'base64url');
-const entryAad = Buffer.from(
-  `uhabits-share:v1:entry:${referenceImplementationVector.shareId}:${referenceImplementationVector.date}`,
-  'utf8',
-);
-const metaAad = Buffer.from(
-  `uhabits-share:v1:meta:${referenceImplementationVector.shareId}`,
-  'utf8',
-);
+const { shareId, date } = referenceImplementationVector;
+const entryAad = context.entryAad(shareId, date);
+const metaAad = context.metadataAad(shareId);
+const legacyEntryAad = context.legacyEntryAad(shareId, date);
+const legacyMetaAad = context.legacyMetadataAad(shareId);
 
 describe('ShareCipherService', () => {
   test('opens a payload sealed by the reference implementation (Python cryptography)', () => {
     const service = ShareCipherService.createInstance();
 
-    expect(service.openTextOrFail(key, referenceImplementationVector.sealedEntry, entryAad)).toBe(
-      referenceImplementationVector.entryPlaintext,
-    );
-    expect(service.openTextOrFail(key, referenceImplementationVector.sealedMeta, metaAad)).toBe(
-      referenceImplementationVector.metaPlaintext,
+    expect(
+      service.openTextOrFail(key, referenceImplementationVector.sealedEntry, legacyEntryAad),
+    ).toBe(referenceImplementationVector.entryPlaintext);
+    expect(
+      service.openTextOrFail(key, referenceImplementationVector.sealedMeta, legacyMetaAad),
+    ).toBe(referenceImplementationVector.metaPlaintext);
+  });
+
+  test('openTextWithAnyOrFail falls back to a later AAD', () => {
+    const service = ShareCipherService.createInstance();
+
+    expect(
+      service.openTextWithAnyOrFail(key, referenceImplementationVector.sealedEntry, [
+        entryAad,
+        legacyEntryAad,
+      ]),
+    ).toBe(referenceImplementationVector.entryPlaintext);
+    const sealed = service.sealText(key, 'current', metaAad);
+    expect(service.openTextWithAnyOrFail(key, sealed, [metaAad, legacyMetaAad])).toBe('current');
+  });
+
+  test('openTextWithAnyOrFail fails when no AAD authenticates', () => {
+    const service = ShareCipherService.createInstance();
+    const sealed = service.sealText(key, 'secret', metaAad);
+
+    expect(() => service.openTextWithAnyOrFail(key, sealed, [entryAad, legacyMetaAad])).toThrow(
+      DecryptionFailedError,
     );
   });
 
@@ -56,12 +77,13 @@ describe('ShareCipherService', () => {
     const service = ShareCipherService.createInstance();
     const sealed = service.sealText(key, 'YES', entryAad);
 
-    const otherShareAad = Buffer.from('uhabits-share:v1:entry:share-2:2026-11-24', 'utf8');
-    const otherDateAad = Buffer.from('uhabits-share:v1:entry:share-1:2026-11-25', 'utf8');
+    const otherShareAad = context.entryAad('share-2', date);
+    const otherDateAad = context.entryAad(shareId, '2026-11-25');
 
     expect(() => service.openOrFail(key, sealed, otherShareAad)).toThrow(DecryptionFailedError);
     expect(() => service.openOrFail(key, sealed, otherDateAad)).toThrow(DecryptionFailedError);
     expect(() => service.openOrFail(key, sealed, metaAad)).toThrow(DecryptionFailedError);
+    expect(() => service.openOrFail(key, sealed, legacyEntryAad)).toThrow(DecryptionFailedError);
   });
 
   test('fails on a tampered payload', () => {

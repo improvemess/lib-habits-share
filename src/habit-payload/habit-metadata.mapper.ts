@@ -42,7 +42,7 @@ function parsePause(raw: unknown): HabitPause {
   return { start: pause.start, end: pause.end };
 }
 
-/** Maps the plaintext JSON of a habit's `meta` to/from `HabitMetadata`, matching uhabits-core's `SharePayloads`. */
+/** Maps the plaintext JSON of a habit's `meta` to/from `HabitMetadata`, matching the Improvemess Habits app's `SharePayloads`. */
 export class HabitMetadataMapper {
   public static fromJson(encoded: string): HabitMetadata | undefined {
     try {

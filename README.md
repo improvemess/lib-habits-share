@@ -1,10 +1,10 @@
 # lib-habits-share
 
 Domain logic for reading end-to-end encrypted habit shares from a
-[uhabits-server](https://github.com/improvemess/habits-server) instance:
+[habits-server](https://github.com/improvemess/habits-server) instance:
 AES-256-GCM decryption, payload parsing, incremental sync, and a quick
-status/streak summary — matching [Loop Habit Tracker](https://github.com/oliverlorenz/uhabits)'s
-`uhabits-core` sharing format byte-for-byte. No persistence, no HTTP server:
+status/streak summary — matching the sharing format of
+[Improvemess Habits](https://github.com/improvemess/habits) byte-for-byte. No persistence, no HTTP server:
 this is a library for building things like an MCP server or an API on top.
 
 ## Installation
@@ -53,9 +53,9 @@ const { shareId, readerToken } = await ShareSyncService.createInstance().redeemI
 ### Domains
 
 - `crypto` — `ShareCipherService`: AES-256-GCM seal/open matching `v1.` + base64url(nonce‖ciphertext‖tag).
-- `share-context` — `ShareContextService`: builds the AAD binding a ciphertext to its share and purpose.
+- `share-context` — `ShareContextService`: builds the AAD binding a ciphertext to its share and purpose (plus the legacy AAD of app versions before the rename, still accepted when reading).
 - `habit-payload` — `HabitMetadataMapper` / `HabitEntryMapper`: decrypted JSON ↔ `HabitMetadata` / `HabitEntry`.
-- `share-sync` — `ShareSyncService`: redeems invites and reads shares from a uhabits-server instance.
+- `share-sync` — `ShareSyncService`: redeems invites and reads shares from a habits-server instance.
 - `share-reader` — `ShareReaderService`: the main entry point, composing the above into `readShare(OrFail)`.
 - `habit-summary` — `HabitSummaryService`: status, current streak, and 30-day completion rate from entries.
 
