@@ -56,3 +56,47 @@ export type PeerDevice = {
   endorsement: DeviceEndorsement | null;
   state: 'active' | 'expired';
 };
+
+/** What the sharer seals: the share key of one share and key revision for one recipient device. */
+export type WrapShareKeyInput = {
+  /** The 32-byte share key. */
+  shareKey: Buffer;
+  shareId: string;
+  keyRevision: number;
+  /** The recipient device's public keys; its fingerprint goes into the AAD. */
+  recipient: DevicePublicKeys;
+};
+
+/** What the recipient opens: the inbox item's `grant`, `shareId` and `keyRevision`. */
+export type UnwrapShareKeyInput = {
+  grant: string;
+  shareId: string;
+  keyRevision: number;
+  /** The recipient device's own identity. */
+  recipient: ShareIdentity;
+};
+
+/** The parts of a grant signature message (spec section 3.4) besides the sender. */
+export type GrantSignatureInput = {
+  serverBaseUrl: string;
+  shareId: string;
+  keyRevision: number;
+  recipientFingerprint: string;
+  grant: string;
+};
+
+/** The fields of an inbox item that open a grant. */
+export type SealedGrant = {
+  grant: string;
+  shareId: string;
+  keyRevision: number;
+  senderSignature: string;
+};
+
+export type OpenGrantInput = {
+  item: SealedGrant;
+  serverBaseUrl: string;
+  /** The sender device's public keys, taken from a device list verified against the pinned root. */
+  sender: DevicePublicKeys;
+  recipient: ShareIdentity;
+};

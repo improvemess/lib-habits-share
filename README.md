@@ -100,13 +100,49 @@ keys), `normalizeFingerprint(OrFail)` (user input to the canonical form), `norma
 (the form that signed messages contain), `signEndorsement(OrFail)` / `verifyEndorsement`,
 `verifyRegistration` and `verifyChallenge`.
 
+Sharing a key without a link: `FriendGrantService` seals a share key to one recipient device (a *grant*,
+`g1.` + base64url, 126 characters; ephemeral X25519, HKDF-SHA256, AES-256-GCM) and opens it again. The
+AAD (`ShareContextService.grantAad(shareId, keyRevision, recipientFingerprint)`) binds a grant to one
+share, one key revision and one recipient device. Every grant carries a detached Ed25519 signature of the
+sharer's device, which the recipient must verify before it unseals or redeems.
+
+```typescript
+import { FriendGrantService, GrantSenderUnverifiedError, GrantUnwrapFailedError } from '@improvemess/lib-habits-share';
+
+const grants = FriendGrantService.createInstance();
+
+// Sharer: one grant per active, verified device of the friend
+const grant = grants.wrapShareKeyOrFail({ shareKey, shareId, keyRevision: 1, recipient: friendDevice });
+const signature = grants.signGrantOrFail({
+  sender: myIdentity,
+  serverBaseUrl,
+  shareId,
+  keyRevision: 1,
+  recipientFingerprint: friendDevice.fingerprint,
+  grant,
+});
+
+// Recipient: verifies the sender signature, then unseals with its own identity
+try {
+  const key = grants.openGrantOrFail({ item: inboxItem, serverBaseUrl, sender: senderDevice, recipient: myIdentity });
+} catch (error) {
+  // GrantSenderUnverifiedError (code "grant_sender_unverified"): do not redeem, offer to discard
+  // GrantUnwrapFailedError (code "grant_unseal_failed"): wrong device/share/revision or tampered
+}
+```
+
+The lower-level `unwrapShareKey(OrFail)` only unseals (the AAD uses the inbox item's `shareId` and
+`keyRevision` and your own fingerprint); `verifyGrantSignature` checks the sender alone. Both errors extend
+`FriendGrantError` and never contain keys. `FriendGrantService.createInstance(entropy)` accepts the
+randomness (ephemeral key, nonce) for deterministic tests.
+
 ### Domains
 
 - `crypto` — `ShareCipherService`: AES-256-GCM seal/open matching `v1.` + base64url(nonce‖ciphertext‖tag).
 - `share-context` — `ShareContextService`: builds the AAD binding a ciphertext to its share and purpose (plus the legacy AAD of app versions before the rename, still accepted when reading).
 - `habit-payload` — `HabitMetadataMapper` / `HabitEntryMapper`: decrypted JSON ↔ `HabitMetadata` / `HabitEntry`.
 - `share-sync` — `ShareSyncService`: redeems invites and reads shares from a habits-server instance; `parseInviteUrl`: splits an invite link into server, code and key.
-- `friend-grant` — `ShareIdentityService`: device identities (X25519 + Ed25519), fingerprint and signed messages for link-less sharing.
+- `friend-grant` — `ShareIdentityService` (device identities, fingerprint, signed messages) and `FriendGrantService` (seal/unseal grants, sender signature) for link-less sharing.
 - `share-reader` — `ShareReaderService`: the main entry point, composing the above into `readShare(OrFail)`.
 - `habit-overview` — `HabitOverviewService`: lists and reads a set of shares with per-share error isolation, plus the `fields` selection and TSV rendering shared by the MCP servers.
 - `habit-summary` — `HabitSummaryService`: status, current streak, and 30-day completion rate from entries.

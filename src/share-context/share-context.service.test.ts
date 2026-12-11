@@ -37,4 +37,18 @@ describe('ShareContextService', () => {
       service.entryAad('share-1', '2026-11-25'),
     );
   });
+
+  test('builds the grant AAD of the spec vector, binding share, key revision and recipient', () => {
+    const service = ShareContextService.createInstance();
+    const fingerprint = '084723888308934708575006657291598409693060654272711481412300';
+
+    expect(
+      service.grantAad('9f8e7d6c-5b4a-4f3e-a2d1-c0b9a8f7e6d5', 2, fingerprint).toString('utf8'),
+    ).toBe(
+      `improvemess-habits-share:v1:grant:9f8e7d6c-5b4a-4f3e-a2d1-c0b9a8f7e6d5:2:${fingerprint}`,
+    );
+    expect(service.grantAad('s', 2, fingerprint)).not.toEqual(
+      service.grantAad('s', 3, fingerprint),
+    );
+  });
 });
