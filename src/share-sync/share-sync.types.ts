@@ -27,6 +27,16 @@ export type ShareSnapshot = {
   entries: ShareEntrySnapshot[];
 };
 
+/** The parts of a friends link. It carries no secret: only a single-use code and a public fingerprint. */
+export type FriendLink = {
+  /** habits-server base URL including its base path, without trailing slash. */
+  serverBaseUrl: string;
+  code: string;
+  /** The issuer's canonical 60-digit fingerprint, to pin the key on first contact. */
+  fingerprint: string;
+  version: number;
+};
+
 /** The parts of an invite link (`https://<server>/invite/<code>#k=<key>&v=1`). */
 export type InviteLink = {
   serverBaseUrl: string;

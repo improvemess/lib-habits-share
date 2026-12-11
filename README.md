@@ -176,6 +176,21 @@ the sharer to share again) or `stale-key` (the key was rotated: fetch the inbox,
 `HabitOverviewService.listShares` isolates each share and sets `errorReason` (`access-revoked`,
 `reader-expired`, `stale-key` — also for a key that no longer decrypts —, `not-found`, `other`) on failed items.
 
+Splitting a friends link (no secret inside; spec: habits-server `docs/link-less-sharing.md`, section 8)
+into its parts. All three forms are understood: `https://<server>[/<base-path>]/friend/<code>#fp=<fingerprint>&v=1`,
+`https://<host>/friend#s=<server>&c=<code>&fp=<fingerprint>&v=1` and
+`improvemess-habits://friend?s=<server>&c=<code>&fp=<fingerprint>&v=1`. `v` is mandatory. It throws an
+`InvalidFriendLinkError` whose `reason` is `malformed-url`, `missing-server`, `invalid-server`,
+`missing-code`, `invalid-code`, `missing-fingerprint`, `invalid-fingerprint` or `unsupported-version`;
+its message never contains the code or the fingerprint:
+
+```typescript
+import { parseFriendLink } from '@improvemess/lib-habits-share';
+
+const { serverBaseUrl, code, fingerprint } = parseFriendLink(friendLink);
+// Compare `fingerprint` with the keys the server returns for `code`; keep the manual comparison.
+```
+
 ### Domains
 
 - `crypto` — `ShareCipherService`: AES-256-GCM seal/open matching `v1.` + base64url(nonce‖ciphertext‖tag).
@@ -183,6 +198,7 @@ the sharer to share again) or `stale-key` (the key was rotated: fetch the inbox,
 - `habit-payload` — `HabitMetadataMapper` / `HabitEntryMapper`: decrypted JSON ↔ `HabitMetadata` / `HabitEntry`.
 - `share-sync` — `ShareSyncService`: redeems invites and reads shares from a habits-server instance; `parseInviteUrl`: splits an invite link into server, code and key.
 - `friend-grant` — `ShareIdentityService` (device identities, fingerprint, signed messages) and `FriendGrantService` (seal/unseal grants, sender signature) for link-less sharing.
+- `share-sync` — `ShareSyncService`: redeems invites and reads shares from a habits-server instance; `parseInviteUrl`: splits an invite link into server, code and key; `parseFriendLink`: splits a friends link into server, code and fingerprint.
 - `share-reader` — `ShareReaderService`: the main entry point, composing the above into `readShare(OrFail)`.
 - `habit-overview` — `HabitOverviewService`: lists and reads a set of shares with per-share error isolation, plus the `fields` selection and TSV rendering shared by the MCP servers.
 - `habit-summary` — `HabitSummaryService`: status, current streak, and 30-day completion rate from entries.
