@@ -71,6 +71,12 @@ export class ShareReaderService {
       };
     });
 
-    return { status: snapshot.status, revision: snapshot.revision, metadata, entries };
+    return {
+      status: snapshot.status,
+      revision: snapshot.revision,
+      keyRevision: snapshot.keyRevision,
+      metadata,
+      entries,
+    };
   }
 }

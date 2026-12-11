@@ -7,9 +7,11 @@ import {
   FriendApiError,
   GrantRedeemError,
   InviteRedeemError,
+  ShareAccessError,
   ShareNotFoundError,
   ShareSyncError,
   type FriendApiErrorCode,
+  type ShareAccessFailureReason,
   type GrantRedeemFailureReason,
   type InviteFailureReason,
 } from './share-sync.errors.js';
@@ -70,6 +72,12 @@ const REDEEM_REASON_BY_CODE: Partial<Record<string, GrantRedeemFailureReason>> =
   friendship_ended: 'friendship-ended',
   share_ended: 'share-ended',
   key_rotated: 'key-rotated',
+};
+
+const ACCESS_REASON_BY_CODE: Partial<Record<string, ShareAccessFailureReason>> = {
+  access_revoked: 'access-revoked',
+  reader_expired: 'reader-expired',
+  key_rotated: 'stale-key',
 };
 
 async function errorCodeOf(response: Response): Promise<FriendApiErrorCode | undefined> {
@@ -165,6 +173,9 @@ export class ShareSyncService {
       throw new ShareNotFoundError(shareId);
     }
     if (!response.ok) {
+      const code = await errorCodeOf(response);
+      const reason = code === undefined ? undefined : ACCESS_REASON_BY_CODE[code];
+      if (reason !== undefined) throw new ShareAccessError(reason, response.status);
       throw new ShareSyncError(`Reading share failed with status ${response.status}`);
     }
     return ShareSnapshotMapper.fromApiResponse(await response.json());

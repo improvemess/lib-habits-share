@@ -19,6 +19,11 @@ export type ShareSnapshot = {
   status: ShareStatus;
   meta: string | undefined;
   revision: number;
+  /**
+   * The share's key revision (grows when the sharer rotates the key). `undefined` for servers
+   * without link-less sharing. After a new revision, read from `since=0` again.
+   */
+  keyRevision?: number | undefined;
   entries: ShareEntrySnapshot[];
 };
 
