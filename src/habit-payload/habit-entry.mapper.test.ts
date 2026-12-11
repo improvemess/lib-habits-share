@@ -17,7 +17,7 @@ describe('HabitEntryMapper', () => {
     expect(roundTripped).toEqual(entry);
   });
 
-  test('parses the example payloads from uhabits-core', () => {
+  test('parses the example payloads from the app', () => {
     expect(HabitEntryMapper.fromJsonOrFail('{"v":1,"state":"YES"}')).toEqual({
       state: 'YES',
       value: undefined,

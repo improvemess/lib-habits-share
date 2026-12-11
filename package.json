@@ -41,7 +41,7 @@
     "url": "git+https://github.com/improvemess/lib-habits-share.git"
   },
   "keywords": [
-    "uhabits",
+    "improvemess-habits",
     "e2e-encryption"
   ],
   "author": "Oliver Lorenz",
@@ -50,7 +50,7 @@
     "url": "https://github.com/improvemess/lib-habits-share/issues"
   },
   "homepage": "https://github.com/improvemess/lib-habits-share#readme",
-  "description": "Domain logic for reading end-to-end encrypted uhabits shares: decryption, payload parsing, sync with a uhabits-server, and habit summaries.",
+  "description": "Domain logic for reading end-to-end encrypted Improvemess Habits shares: decryption, payload parsing, sync with a habits-server, and habit summaries.",
   "engines": {
     "node": ">=22.0.0"
   },

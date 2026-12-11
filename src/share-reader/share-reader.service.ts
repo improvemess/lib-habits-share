@@ -6,8 +6,9 @@ import type { DatedHabitEntry, ShareCredentials, SharedHabit } from './share-rea
 
 /**
  * The main entry point for consumers: fetches a share's current ciphertext
- * from its uhabits-server and decrypts it locally. The share key never
- * leaves this process.
+ * from its habits-server and decrypts it locally. The share key never
+ * leaves this process. Payloads sealed with the legacy AAD of app versions
+ * before the rename to Improvemess Habits are still accepted.
  */
 export class ShareReaderService {
   public static createInstance(
@@ -50,19 +51,17 @@ export class ShareReaderService {
       snapshot.meta === undefined
         ? undefined
         : HabitMetadataMapper.fromJsonOrFail(
-            this.cryptoService.openTextOrFail(
-              credentials.key,
-              snapshot.meta,
+            this.cryptoService.openTextWithAnyOrFail(credentials.key, snapshot.meta, [
               this.contextService.metadataAad(credentials.shareId),
-            ),
+              this.contextService.legacyMetadataAad(credentials.shareId),
+            ]),
           );
 
     const entries: DatedHabitEntry[] = snapshot.entries.map((entry) => {
-      const plaintext = this.cryptoService.openTextOrFail(
-        credentials.key,
-        entry.data,
+      const plaintext = this.cryptoService.openTextWithAnyOrFail(credentials.key, entry.data, [
         this.contextService.entryAad(credentials.shareId, entry.date),
-      );
+        this.contextService.legacyEntryAad(credentials.shareId, entry.date),
+      ]);
       const parsedEntry = HabitEntryMapper.fromJsonOrFail(plaintext);
       return {
         ...parsedEntry,

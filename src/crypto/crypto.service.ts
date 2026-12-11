@@ -9,7 +9,7 @@ const KEY_BYTES = 32;
 const ALGORITHM = 'aes-256-gcm';
 
 /**
- * AES-256-GCM sealing matching uhabits-core's `ShareCipher` byte-for-byte:
+ * AES-256-GCM sealing matching the Improvemess Habits app's `ShareCipher` byte-for-byte:
  * `v1.` + base64url(12-byte nonce ‖ ciphertext ‖ 16-byte tag), without
  * padding. The AAD binds a payload to the share and context it was sealed
  * for (see `ShareContextService`), so it cannot be replayed elsewhere.
@@ -69,5 +69,25 @@ export class ShareCipherService {
 
   public openTextOrFail(key: Buffer, sealed: SealedPayload, aad: Buffer): string {
     return this.openOrFail(key, sealed, aad).toString('utf8');
+  }
+
+  /**
+   * Opens with the first AAD that authenticates, e.g. the current context
+   * followed by a legacy one. Throws the error of the last attempt if none do.
+   */
+  public openTextWithAnyOrFail(
+    key: Buffer,
+    sealed: SealedPayload,
+    aads: readonly [Buffer, ...Buffer[]],
+  ): string {
+    let lastError: unknown;
+    for (const aad of aads) {
+      try {
+        return this.openTextOrFail(key, sealed, aad);
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    throw lastError;
   }
 }

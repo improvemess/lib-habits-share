@@ -17,7 +17,7 @@ describe('HabitMetadataMapper', () => {
     expect(roundTripped).toEqual(metadata);
   });
 
-  test('parses the example payload from uhabits-core', () => {
+  test('parses the example payload from the app', () => {
     const encoded =
       '{"v":1,"name":"Run","description":"","category":"","color":3,"freqNum":3,"freqDen":7,"type":"YES_NO","unit":"","historyStart":"2026-11-24"}';
 

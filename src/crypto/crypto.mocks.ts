@@ -1,7 +1,9 @@
 /**
- * Cross-language test vector from uhabits-core's `ShareCipherTest.kt`,
- * sealed by Python's `cryptography` package — proves this service's output
- * is byte-compatible with the app, not just internally consistent.
+ * Cross-language test vector from the Improvemess Habits app's
+ * `ShareCipherTest.kt`, sealed by Python's `cryptography` package — proves
+ * this service's output is byte-compatible with the app, not just internally
+ * consistent. It was sealed with the legacy AAD prefix (see
+ * `ShareContextService.legacyEntryAad`/`legacyMetadataAad`).
  */
 export const referenceImplementationVector = {
   keyBase64Url: 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8',

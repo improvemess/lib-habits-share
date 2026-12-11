@@ -1,8 +1,15 @@
-const CONTEXT_PREFIX = 'uhabits-share:v1';
+const CONTEXT_PREFIX = 'improvemess-habits-share:v1';
+
+/**
+ * Prefix that app versions before the rename to Improvemess Habits sealed
+ * with. Payloads sealed by them stay readable through the `legacy*` methods
+ * until every client has moved on (see improvemess/habits-share-server#6).
+ */
+const LEGACY_CONTEXT_PREFIX = 'uhabits-share:v1';
 
 /**
  * Builds the AAD (additional authenticated data) that `ShareCipherService`
- * binds a ciphertext to, matching uhabits-core's `ShareContext`: it ties a
+ * binds a ciphertext to, matching the app's `ShareContext`: it ties a
  * payload to one share and one purpose (its metadata, or one entry's date),
  * so the server cannot move a payload to another share or date undetected.
  */
@@ -17,5 +24,15 @@ export class ShareContextService {
 
   public entryAad(shareId: string, date: string): Buffer {
     return Buffer.from(`${CONTEXT_PREFIX}:entry:${shareId}:${date}`, 'utf8');
+  }
+
+  /** @deprecated Only for payloads sealed before the rename; removed once no client seals with it. */
+  public legacyMetadataAad(shareId: string): Buffer {
+    return Buffer.from(`${LEGACY_CONTEXT_PREFIX}:meta:${shareId}`, 'utf8');
+  }
+
+  /** @deprecated Only for payloads sealed before the rename; removed once no client seals with it. */
+  public legacyEntryAad(shareId: string, date: string): Buffer {
+    return Buffer.from(`${LEGACY_CONTEXT_PREFIX}:entry:${shareId}:${date}`, 'utf8');
   }
 }

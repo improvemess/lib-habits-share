@@ -7,7 +7,7 @@ import type { ShareSyncService } from '../share-sync/index.js';
 import { ShareReaderService } from './share-reader.service.js';
 import { mockShareCredentials } from './share-reader.mocks.js';
 
-function sealedSnapshot(): { meta: string; entryData: string } {
+function sealedSnapshot(legacy = false): { meta: string; entryData: string } {
   const cipher = ShareCipherService.createInstance();
   const context = ShareContextService.createInstance();
   const meta = cipher.sealText(
@@ -33,12 +33,16 @@ function sealedSnapshot(): { meta: string; entryData: string } {
       recordOnly: false,
       pauses: [],
     }),
-    context.metadataAad(mockShareCredentials.shareId),
+    legacy
+      ? context.legacyMetadataAad(mockShareCredentials.shareId)
+      : context.metadataAad(mockShareCredentials.shareId),
   );
   const entryData = cipher.sealText(
     mockShareCredentials.key,
     HabitEntryMapper.toJson({ state: 'YES', value: undefined }),
-    context.entryAad(mockShareCredentials.shareId, '2026-11-24'),
+    legacy
+      ? context.legacyEntryAad(mockShareCredentials.shareId, '2026-11-24')
+      : context.entryAad(mockShareCredentials.shareId, '2026-11-24'),
   );
   return { meta, entryData };
 }
@@ -86,6 +90,34 @@ describe('ShareReaderService', () => {
       mockShareCredentials.readerToken,
       3,
     );
+  });
+
+  test('still decrypts payloads sealed with the legacy AAD', async () => {
+    const { meta, entryData } = sealedSnapshot(true);
+    const syncService = mock<ShareSyncService>();
+    syncService.getShareOrFail.mockResolvedValue({
+      status: 'active',
+      revision: 2,
+      meta,
+      entries: [
+        {
+          date: '2026-11-24',
+          data: entryData,
+          updatedAt: '2026-11-24T10:00:00.000Z',
+          deviceId: 'device-1',
+        },
+      ],
+    });
+    const service = ShareReaderService.createInstance(
+      ShareCipherService.createInstance(),
+      ShareContextService.createInstance(),
+      syncService,
+    );
+
+    const result = await service.readShareOrFail(mockShareCredentials);
+
+    expect(result.metadata?.name).toBe('Laufen');
+    expect(result.entries[0]?.state).toBe('YES');
   });
 
   test('returns undefined metadata once the share has ended', async () => {
