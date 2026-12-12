@@ -150,6 +150,25 @@ Pass the sharer's display name as the optional `ShareConfig.sharedBy` (for examp
 and `HabitOverviewService` returns it as `sharedBy` on each `HabitListItem` (also on failed ones) and on the
 `getEntries` result, so "how is Anna doing?" can be answered. It is `undefined` for shares without a name.
 
+`HabitOverviewService.getEntries` takes an optional date range to answer questions like "this week" or "in November".
+`from` and `to` are `YYYY-MM-DD` days, both inclusive, and either may be omitted:
+
+```typescript
+import { HabitOverviewService, type ShareConfig } from '@improvemess/lib-habits-share';
+
+declare const shares: ShareConfig[];
+
+const november = await HabitOverviewService.createInstance().getEntries(shares, 'Running', undefined, {
+  from: '2026-11-01',
+  to: '2026-11-30',
+});
+```
+
+The range only limits `entries`. The summary fields (`currentStatus`, `lastCheckInDate`, `currentStreakDays`,
+`completionRateLast30Days`) still describe the habit as of today, over every entry read. Filtering happens locally
+after decryption, so the habits-server learns nothing about the range. A value that is not a calendar day, or a
+`from` after `to`, throws an `InvalidDateRangeError` before anything is read.
+
 `HabitOverviewService.listShares` isolates each share and sets `errorReason` (`access-revoked`,
 `reader-expired`, `stale-key` — also for a key that no longer decrypts —, `not-found`, `other`) on failed items.
 

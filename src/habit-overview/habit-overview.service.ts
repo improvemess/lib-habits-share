@@ -2,7 +2,9 @@ import { DecryptionFailedError } from '../crypto/index.js';
 import { ShareAccessError, ShareNotFoundError } from '../share-sync/index.js';
 import { HabitSummaryService } from '../habit-summary/index.js';
 import { ShareReaderService, type ShareCredentials } from '../share-reader/index.js';
+import { InvalidDateRangeError } from './habit-overview.errors.js';
 import type {
+  EntryDateRange,
   HabitEntriesResult,
   HabitListItem,
   ShareConfig,
@@ -29,6 +31,27 @@ function findShare(shares: ShareConfig[], shareIdOrLabel: string): ShareConfig |
   return shares.find((share) => share.shareId === shareIdOrLabel || share.label === shareIdOrLabel);
 }
 
+function isCalendarDay(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const day = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(value);
+}
+
+function assertValidRange({ from, to }: EntryDateRange): void {
+  for (const [bound, value] of Object.entries({ from, to })) {
+    if (value !== undefined && !isCalendarDay(value)) {
+      throw new InvalidDateRangeError(`"${bound}" is not a YYYY-MM-DD date: ${value}`);
+    }
+  }
+  if (from !== undefined && to !== undefined && from > to) {
+    throw new InvalidDateRangeError(`"from" (${from}) is after "to" (${to})`);
+  }
+}
+
+function isInRange(date: string, { from, to }: EntryDateRange): boolean {
+  return (from === undefined || date >= from) && (to === undefined || date <= to);
+}
+
 /**
  * Resolves the current, decrypted state of a list of shares, each against its own
  * habits-server, and derives a compact summary. Holds no state of its own: the caller
@@ -52,11 +75,17 @@ export class HabitOverviewService {
     return Promise.all(shares.map((share) => this.describeShare(share)));
   }
 
+  /**
+   * `range` only limits the returned `entries`; the summary fields always cover every entry
+   * read. It is applied after decryption and never sent to the habits-server.
+   */
   public async getEntries(
     shares: ShareConfig[],
     shareIdOrLabel: string,
     since?: number,
+    range: EntryDateRange = {},
   ): Promise<HabitEntriesResult | undefined> {
+    assertValidRange(range);
     const share = findShare(shares, shareIdOrLabel);
     if (share === undefined) return undefined;
 
@@ -69,11 +98,13 @@ export class HabitOverviewService {
       sharedBy: share.sharedBy,
       status: shared.status,
       revision: shared.revision,
-      entries: shared.entries.map((entry) => ({
-        date: entry.date,
-        state: entry.state,
-        value: entry.value,
-      })),
+      entries: shared.entries
+        .filter((entry) => isInRange(entry.date, range))
+        .map((entry) => ({
+          date: entry.date,
+          state: entry.state,
+          value: entry.value,
+        })),
       currentStatus: summary.currentStatus,
       lastCheckInDate: summary.lastCheckInDate,
       currentStreakDays: summary.currentStreakDays,

@@ -35,6 +35,12 @@ export type HabitListItem = {
   errorReason: ShareErrorReason | undefined;
 };
 
+/** Days as `YYYY-MM-DD`, both bounds inclusive; an omitted bound is open. */
+export type EntryDateRange = {
+  from?: string | undefined;
+  to?: string | undefined;
+};
+
 export type HabitEntryItem = {
   date: string;
   state: HabitEntryState;

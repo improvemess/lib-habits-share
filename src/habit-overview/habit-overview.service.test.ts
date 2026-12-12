@@ -3,6 +3,7 @@ import { DecryptionFailedError } from '../crypto/index.js';
 import { ShareAccessError, ShareNotFoundError } from '../share-sync/index.js';
 import type { HabitSummary, HabitSummaryService } from '../habit-summary/index.js';
 import type { ShareCredentials, SharedHabit, ShareReaderService } from '../share-reader/index.js';
+import { InvalidDateRangeError } from './habit-overview.errors.js';
 import { HabitOverviewService } from './habit-overview.service.js';
 import type { ShareConfig } from './habit-overview.types.js';
 
@@ -224,5 +225,75 @@ describe('HabitOverviewService sharer name', () => {
 
     expect(habits[0]?.sharedBy).toBeUndefined();
     expect(result?.sharedBy).toBeUndefined();
+  });
+});
+
+describe('HabitOverviewService.getEntries date range', () => {
+  const dates = ['2026-10-31', '2026-11-01', '2026-11-30', '2026-12-01'];
+  const habit: SharedHabit = {
+    ...sharedHabit,
+    entries: dates.map((date) => ({
+      state: 'YES',
+      value: undefined,
+      date,
+      updatedAt: `${date}T00:00:00Z`,
+      deviceId: 'd1',
+    })),
+  };
+
+  it.each([
+    [{ from: '2026-11-01', to: '2026-11-30' }, ['2026-11-01', '2026-11-30']],
+    [{ from: '2026-11-30' }, ['2026-11-30', '2026-12-01']],
+    [{ to: '2026-11-01' }, ['2026-10-31', '2026-11-01']],
+    [{ from: '2026-11-01', to: '2026-11-01' }, ['2026-11-01']],
+    [{ from: '2027-01-01' }, []],
+    [{}, dates],
+  ])('limits the entries to %o, bounds inclusive', async (range, expected) => {
+    const reader = makeReader(() => Promise.resolve(habit));
+    const service = HabitOverviewService.createInstance(reader, makeSummarizer());
+
+    const result = await service.getEntries([share], 'share-1', undefined, range);
+
+    expect(result?.entries.map((entry) => entry.date)).toEqual(expected);
+  });
+
+  it('summarizes every entry, not only those in the range', async () => {
+    const reader = makeReader(() => Promise.resolve(habit));
+    const summarizer = makeSummarizer();
+    const service = HabitOverviewService.createInstance(reader, summarizer);
+
+    await service.getEntries([share], 'share-1', undefined, { from: '2027-01-01' });
+
+    expect(summarizer.summarize).toHaveBeenCalledWith(habit.entries);
+  });
+
+  it('does not pass the range on to the reader', async () => {
+    const readShareOrFail = vi.fn().mockResolvedValue(habit);
+    const reader = { readShareOrFail } as unknown as ShareReaderService;
+    const service = HabitOverviewService.createInstance(reader, makeSummarizer());
+
+    await service.getEntries([share], 'share-1', 5, { from: '2026-11-01' });
+
+    expect(readShareOrFail.mock.calls).toEqual([
+      [expect.objectContaining({ shareId: 'share-1' }), 5],
+    ]);
+  });
+
+  it.each([
+    { from: 'November' },
+    { to: '2026-11-31' },
+    { from: '2026-13-01' },
+    { to: '2026-11-1' },
+    { from: '' },
+    { from: '2026-12-01', to: '2026-11-01' },
+  ])('rejects the range %o before reading the share', async (range) => {
+    const readShareOrFail = vi.fn();
+    const reader = { readShareOrFail } as unknown as ShareReaderService;
+    const service = HabitOverviewService.createInstance(reader, makeSummarizer());
+
+    await expect(service.getEntries([share], 'share-1', undefined, range)).rejects.toThrow(
+      InvalidDateRangeError,
+    );
+    expect(readShareOrFail).not.toHaveBeenCalled();
   });
 });
