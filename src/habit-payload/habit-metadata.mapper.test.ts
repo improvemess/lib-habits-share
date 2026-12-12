@@ -47,6 +47,34 @@ describe('HabitMetadataMapper', () => {
     expect(metadata.target).toBeUndefined();
   });
 
+  test.each(['YES_NO', 'MEASURABLE', 'DURATION', 'TIME_OF_DAY', 'RECORD_ONLY'] as const)(
+    'reads the kind "%s"',
+    (kind) => {
+      const encoded = HabitMetadataMapper.toJson({ ...mockHabitMetadata, type: 'NUMERICAL', kind });
+
+      expect(HabitMetadataMapper.fromJsonOrFail(encoded).kind).toBe(kind);
+    },
+  );
+
+  test.each([
+    ['YES_NO', { type: 'YES_NO' }, 'YES_NO'],
+    ['NUMERICAL', { type: 'NUMERICAL', unit: 'min' }, 'MEASURABLE'],
+    ['record-only', { type: 'NUMERICAL', recordOnly: true }, 'RECORD_ONLY'],
+    ['unknown kind', { type: 'NUMERICAL', kind: 'LOCATION' }, 'MEASURABLE'],
+  ])('derives the kind of a %s payload without a known kind', (_case, fields, expected) => {
+    const encoded = JSON.stringify({
+      v: 1,
+      name: 'Run',
+      color: 3,
+      freqNum: 1,
+      freqDen: 1,
+      historyStart: '2026-11-24',
+      ...fields,
+    });
+
+    expect(HabitMetadataMapper.fromJsonOrFail(encoded).kind).toBe(expected);
+  });
+
   test('rejects an unsupported version', () => {
     const encoded = JSON.stringify({
       ...JSON.parse(HabitMetadataMapper.toJson(mockHabitMetadata)),

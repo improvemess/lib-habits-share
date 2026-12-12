@@ -98,6 +98,7 @@ export class HabitOverviewService {
       sharedBy: share.sharedBy,
       status: shared.status,
       revision: shared.revision,
+      kind: shared.metadata?.kind,
       entries: shared.entries
         .filter((entry) => isInRange(entry.date, range))
         .map((entry) => ({
@@ -123,6 +124,7 @@ export class HabitOverviewService {
         status: shared.status,
         name: shared.metadata?.name,
         type: shared.metadata?.type,
+        kind: shared.metadata?.kind,
         color: shared.metadata?.color,
         unit: shared.metadata?.unit,
         historyStart: shared.metadata?.historyStart,
@@ -141,6 +143,7 @@ export class HabitOverviewService {
         status: 'error',
         name: undefined,
         type: undefined,
+        kind: undefined,
         color: undefined,
         unit: undefined,
         historyStart: undefined,

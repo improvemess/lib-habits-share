@@ -1,5 +1,8 @@
 export type HabitType = 'YES_NO' | 'NUMERICAL';
 
+/** What one entry of a habit records, finer than `HabitType` (times of day and durations are `NUMERICAL` too). */
+export type HabitKind = 'YES_NO' | 'MEASURABLE' | 'DURATION' | 'TIME_OF_DAY' | 'RECORD_ONLY';
+
 export type HabitTargetType = 'AT_LEAST' | 'AT_MOST' | 'BETWEEN';
 
 export type HabitEntryState = 'YES' | 'NO' | 'SKIP' | 'UNKNOWN' | 'VALUE';
@@ -20,6 +23,8 @@ export type HabitMetadata = {
   frequencyUnit: number | undefined;
   intervalMode: number;
   type: HabitType;
+  /** Derived from `type` and `recordOnly` if the payload has none, so never `DURATION` or `TIME_OF_DAY` then. */
+  kind: HabitKind;
   unit: string;
   target: number | undefined;
   targetType: HabitTargetType | undefined;

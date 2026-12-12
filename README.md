@@ -150,6 +150,11 @@ Pass the sharer's display name as the optional `ShareConfig.sharedBy` (for examp
 and `HabitOverviewService` returns it as `sharedBy` on each `HabitListItem` (also on failed ones) and on the
 `getEntries` result, so "how is Anna doing?" can be answered. It is `undefined` for shares without a name.
 
+`HabitMetadata.kind` (`HabitKind`: `YES_NO`, `MEASURABLE`, `DURATION`, `TIME_OF_DAY` or `RECORD_ONLY`) says what an
+entry records, so you can offer and validate the right value. `HabitOverviewService` returns it as `kind` on each
+`HabitListItem` and on the `getEntries` result. Older app versions do not send it; it is then derived as `YES_NO`,
+`MEASURABLE` or `RECORD_ONLY`, so a duration or time of day habit of such a sharer shows up as `MEASURABLE`.
+
 `HabitOverviewService.getEntries` takes an optional date range to answer questions like "this week" or "in November".
 `from` and `to` are `YYYY-MM-DD` days, both inclusive, and either may be omitted:
 

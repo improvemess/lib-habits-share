@@ -1,4 +1,5 @@
 import type {
+  HabitKind,
   HabitMetadata,
   HabitPause,
   HabitTargetType,
@@ -7,6 +8,13 @@ import type {
 
 const PAYLOAD_VERSION = 1;
 const HABIT_TYPES: readonly HabitType[] = ['YES_NO', 'NUMERICAL'];
+const HABIT_KINDS: readonly HabitKind[] = [
+  'YES_NO',
+  'MEASURABLE',
+  'DURATION',
+  'TIME_OF_DAY',
+  'RECORD_ONLY',
+];
 const TARGET_TYPES: readonly HabitTargetType[] = ['AT_LEAST', 'AT_MOST', 'BETWEEN'];
 
 type RawPause = { start?: unknown; end?: unknown };
@@ -22,6 +30,7 @@ type RawMetadata = {
   freqUnit?: unknown;
   intervalMode?: unknown;
   type?: unknown;
+  kind?: unknown;
   unit?: unknown;
   target?: unknown;
   targetType?: unknown;
@@ -40,6 +49,12 @@ function parsePause(raw: unknown): HabitPause {
     throw new Error('Metadata has an invalid pause period');
   }
   return { start: pause.start, end: pause.end };
+}
+
+function parseKind(raw: unknown, type: HabitType, recordOnly: boolean): HabitKind {
+  if (HABIT_KINDS.includes(raw as HabitKind)) return raw as HabitKind;
+  if (type === 'YES_NO') return 'YES_NO';
+  return recordOnly ? 'RECORD_ONLY' : 'MEASURABLE';
 }
 
 /** Maps the plaintext JSON of a habit's `meta` to/from `HabitMetadata`, matching the Improvemess Habits app's `SharePayloads`. */
@@ -90,6 +105,7 @@ export class HabitMetadataMapper {
       frequencyUnit: typeof raw.freqUnit === 'number' ? raw.freqUnit : undefined,
       intervalMode: typeof raw.intervalMode === 'number' ? raw.intervalMode : 0,
       type: raw.type as HabitType,
+      kind: parseKind(raw.kind, raw.type as HabitType, raw.recordOnly === true),
       unit: typeof raw.unit === 'string' ? raw.unit : '',
       target: typeof raw.target === 'number' ? raw.target : undefined,
       targetType: raw.targetType as HabitTargetType | undefined,
@@ -115,6 +131,7 @@ export class HabitMetadataMapper {
       freqUnit: metadata.frequencyUnit,
       intervalMode: metadata.intervalMode !== 0 ? metadata.intervalMode : undefined,
       type: metadata.type,
+      kind: metadata.kind,
       unit: metadata.unit,
       target: metadata.target,
       targetType: metadata.targetType,
