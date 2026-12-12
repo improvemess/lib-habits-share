@@ -99,6 +99,7 @@ export class HabitOverviewService {
       status: shared.status,
       revision: shared.revision,
       kind: shared.metadata?.kind,
+      permissions: shared.permissions,
       entries: shared.entries
         .filter((entry) => isInRange(entry.date, range))
         .map((entry) => ({
@@ -125,6 +126,7 @@ export class HabitOverviewService {
         name: shared.metadata?.name,
         type: shared.metadata?.type,
         kind: shared.metadata?.kind,
+        permissions: shared.permissions,
         color: shared.metadata?.color,
         unit: shared.metadata?.unit,
         historyStart: shared.metadata?.historyStart,

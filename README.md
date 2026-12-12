@@ -154,6 +154,7 @@ and `HabitOverviewService` returns it as `sharedBy` on each `HabitListItem` (als
 entry records, so you can offer and validate the right value. `HabitOverviewService` returns it as `kind` on each
 `HabitListItem` and on the `getEntries` result. Older app versions do not send it; it is then derived as `YES_NO`,
 `MEASURABLE` or `RECORD_ONLY`, so a duration or time of day habit of such a sharer shows up as `MEASURABLE`.
+A kind this version does not know is `undefined`: offer no write controls then.
 
 `HabitOverviewService.getEntries` takes an optional date range to answer questions like "this week" or "in November".
 `from` and `to` are `YYYY-MM-DD` days, both inclusive, and either may be omitted:
@@ -203,7 +204,7 @@ const { serverBaseUrl, code, fingerprint } = parseFriendLink(friendLink);
 A friend can record an entry in a shared habit; the owner's device decides (habits-server
 `docs/link-less-sharing.md`, section 17). `WriteRequestService` does the cryptography of both sides. A signature only
 counts if the signing device chains to the pinned root you pass in, so hand over the root and the device list, not a
-single key. The HTTP calls are not part of this library yet.
+single key.
 
 ```typescript
 import { WriteRequestService } from '@improvemess/lib-habits-share';
@@ -230,6 +231,50 @@ The owner calls `verifyRequest` or `openRequest(OrFail)` with an item of the pen
 `sealAck(OrFail)`. `openRequestOrFail` throws `WriteSignerUnverifiedError` (ignore the request) or
 `WriteContentInvalidError` (answer `rejected`, reason `invalid`). Policy (permission, allowed days, expiry, repeated
 request ids, conflicts) is up to the app. A sender that has seen `undone` must never go back to `applied`.
+
+For the sender, `WriteClientService` does the whole round trip: it checks the server feature `writes-v1` and the
+pinned owner root, seals, submits and verifies. A share is writable if its `permissions` contain `write` (on
+`SharedHabit`, `HabitListItem` and the `getEntries` result; a hint, the server and the owner decide).
+
+```typescript
+import { WriteClientService, type WriteTarget } from '@improvemess/lib-habits-share';
+
+const client = WriteClientService.createInstance();
+const target: WriteTarget = {
+  serverBaseUrl,
+  sessionToken,
+  identity,
+  friendshipId,
+  ownerRoot,
+  shareId,
+  shareKey,
+};
+
+const write = await client.submitOrFail({
+  ...target,
+  keyRevision,
+  kind: habit.kind,
+  requestId: randomUUID(),
+  date: '2026-12-12',
+  op: 'set',
+  state: 'YES',
+});
+// write.status is normally 'pending': the owner's device applies it at its next sync
+
+const all = await client.listOrFail({ ...target, undoneRequestIds });
+```
+
+- Retry with the same `requestId`: the server returns the stored request and changes nothing.
+- `status` is `pending`, `applied`, `rejected` (with `reason`), `conflict`, `superseded`, `expired` or `undone`, and
+  only an answer signed by a device of the pinned owner counts. `unverifiedAnswer` marks an answer that does not
+  (also one that cannot be opened after a key rotation).
+- `undone` is final. The library stores nothing: keep the `requestId`s reported as `undone` and pass them to `list`.
+- Errors: `WriteSubmitError` (`not-allowed`, `key-rotated`, `request-id-conflict`, `signature-invalid`,
+  `share-ended`, `rate-limited`), `UnsupportedServerError`, `OwnerKeyChangedError` (block the friend and compare
+  fingerprints), `WriteContentInvalidError` (the fields do not fit the kind), otherwise `FriendApiError` /
+  `ShareSyncError`.
+
+`ShareSyncService` has the single calls: `getServerFeatures`, `submitWriteRequest` and `listWriteRequests`.
 
 ### Emoji verification
 
@@ -311,6 +356,7 @@ server. `SAS_EMOJIS` is the table with stable `id`s and English and German names
 - `emoji-verification` — `EmojiVerificationService`: commitment, emojis and the client security rules; `SAS_EMOJIS`.
 - `share-sync` — `ShareSyncService`: the friends API, grants inbox and share reads of a habits-server instance; `parseFriendLink`: splits a friends link into server, code and fingerprint.
 - `write-request` — `WriteRequestService`: seals, signs, verifies and opens write requests and their acknowledgements.
+- `write-client` — `WriteClientService`: the sender side, submit and verified status.
 - `share-reader` — `ShareReaderService`: the main entry point, composing the above into `readShare(OrFail)`.
 - `habit-overview` — `HabitOverviewService`: lists and reads a set of shares with per-share error isolation, plus the `fields` selection and TSV rendering shared by the MCP servers.
 - `habit-summary` — `HabitSummaryService`: status, current streak, and 30-day completion rate from entries.

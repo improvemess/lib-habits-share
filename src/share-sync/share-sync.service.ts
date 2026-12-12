@@ -10,15 +10,18 @@ import {
   type IdentityRegistration,
   type ShareIdentity,
 } from '../friend-grant/index.js';
+import type { SealedWriteRequest } from '../write-request/index.js';
 import {
   FriendApiError,
   GrantRedeemError,
   ShareAccessError,
   ShareNotFoundError,
   ShareSyncError,
+  WriteSubmitError,
   type FriendApiErrorCode,
   type ShareAccessFailureReason,
   type GrantRedeemFailureReason,
+  type WriteSubmitFailureReason,
 } from './share-sync.errors.js';
 import { FriendApiMapper } from './share-sync.friend.mapper.js';
 import { ShareSnapshotMapper } from './share-sync.mapper.js';
@@ -37,6 +40,7 @@ import type {
   RegisteredIdentity,
   ResolvedFriendCode,
   SentFriendRequest,
+  SentWriteRequest,
   ShareSnapshot,
   VerifiableFriendCode,
   VerifiableFriendCodeOptions,
@@ -65,6 +69,15 @@ const ACCESS_REASON_BY_CODE: Partial<Record<string, ShareAccessFailureReason>> =
   key_rotated: 'stale-key',
 };
 
+const SUBMIT_REASON_BY_CODE: Partial<Record<string, WriteSubmitFailureReason>> = {
+  write_not_allowed: 'not-allowed',
+  key_rotated: 'key-rotated',
+  request_id_conflict: 'request-id-conflict',
+  signature_invalid: 'signature-invalid',
+  share_ended: 'share-ended',
+  rate_limited: 'rate-limited',
+};
+
 async function errorCodeOf(response: Response): Promise<FriendApiErrorCode | undefined> {
   const body = (await response.json().catch(() => undefined)) as { code?: unknown } | undefined;
   return typeof body?.code === 'string' ? (body.code as FriendApiErrorCode) : undefined;
@@ -76,7 +89,8 @@ type RequestOptions = {
 };
 
 /**
- * Talks to one habits-server instance: reads shares and, for link-less sharing,
+ * Talks to one habits-server instance: reads shares, submits sealed write requests and, for
+ * link-less sharing,
  * registers an identity, signs in, handles friend codes, requests and friendships and reads the
  * grants inbox. Never sees or needs a share key or a private key. The calls that take a
  * `sessionToken` need the `it_...` token of `signIn(OrFail)`.
@@ -654,6 +668,83 @@ export class ShareSyncService {
     await this.call('DELETE', serverBaseUrl, `/inbox/${encodeURIComponent(grantId)}`, {
       sessionToken,
     });
+  }
+
+  /** `GET /.well-known/improvemess-habits-server`: the optional features, e.g. `writes-v1`. */
+  public async getServerFeatures(serverBaseUrl: string): Promise<string[] | undefined> {
+    return this.attempt(() => this.getServerFeaturesOrFail(serverBaseUrl));
+  }
+
+  public async getServerFeaturesOrFail(serverBaseUrl: string): Promise<string[]> {
+    const url = `${withoutTrailingSlash(serverBaseUrl)}/.well-known/improvemess-habits-server`;
+    const response = await this.fetchWithTimeout(url, {});
+    if (!response.ok) {
+      throw new ShareSyncError(`Server discovery failed with status ${response.status}`);
+    }
+    return FriendApiMapper.serverFeatures(await response.json());
+  }
+
+  /**
+   * `POST /api/v1/shares/{shareId}/write-requests` with a request sealed by
+   * `WriteRequestService`. Repeating a `requestId` returns the stored request and changes nothing.
+   * Use `WriteClientService` to seal, submit and verify in one call.
+   *
+   * @throws WriteSubmitError if the server refuses the request.
+   */
+  public async submitWriteRequestOrFail(
+    serverBaseUrl: string,
+    sessionToken: string,
+    shareId: string,
+    request: SealedWriteRequest,
+  ): Promise<SentWriteRequest> {
+    try {
+      const response = await this.call(
+        'POST',
+        serverBaseUrl,
+        `/shares/${encodeURIComponent(shareId)}/write-requests`,
+        { sessionToken, body: request },
+      );
+      return FriendApiMapper.sentWriteRequest(await response.json());
+    } catch (error) {
+      if (!(error instanceof FriendApiError)) throw error;
+      const reason = error.code === undefined ? undefined : SUBMIT_REASON_BY_CODE[error.code];
+      if (reason === undefined) throw error;
+      throw new WriteSubmitError(reason, error.status);
+    }
+  }
+
+  public async submitWriteRequest(
+    serverBaseUrl: string,
+    sessionToken: string,
+    shareId: string,
+    request: SealedWriteRequest,
+  ): Promise<SentWriteRequest | undefined> {
+    return this.attempt(() =>
+      this.submitWriteRequestOrFail(serverBaseUrl, sessionToken, shareId, request),
+    );
+  }
+
+  /** `GET /api/v1/shares/{shareId}/write-requests`: the own requests, answers not yet verified. */
+  public async listWriteRequests(
+    serverBaseUrl: string,
+    sessionToken: string,
+    shareId: string,
+  ): Promise<SentWriteRequest[] | undefined> {
+    return this.attempt(() => this.listWriteRequestsOrFail(serverBaseUrl, sessionToken, shareId));
+  }
+
+  public async listWriteRequestsOrFail(
+    serverBaseUrl: string,
+    sessionToken: string,
+    shareId: string,
+  ): Promise<SentWriteRequest[]> {
+    const response = await this.call(
+      'GET',
+      serverBaseUrl,
+      `/shares/${encodeURIComponent(shareId)}/write-requests`,
+      { sessionToken },
+    );
+    return FriendApiMapper.sentWriteRequests(await response.json());
   }
 
   private async attempt<T>(operation: () => Promise<T>): Promise<T | undefined> {

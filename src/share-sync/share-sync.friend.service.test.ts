@@ -389,3 +389,35 @@ describe('friends API of ShareSyncService', () => {
     expect(share.metadata?.name).toBe('Running');
   });
 });
+
+describe('write requests of ShareSyncService', () => {
+  test('returns the features of the server, none for one without the field', async () => {
+    const withFeatures = ShareSyncService.createInstance(
+      vi.fn(() => Promise.resolve(mockJsonResponse({ features: ['writes-v1'] })())),
+    );
+    const without = ShareSyncService.createInstance(
+      vi.fn(() => Promise.resolve(mockJsonResponse({ apiVersions: ['v1'] })())),
+    );
+    const failing = ShareSyncService.createInstance(
+      vi.fn(() => Promise.resolve(new Response('', { status: 500 }))),
+    );
+
+    expect(await withFeatures.getServerFeatures(SERVER)).toEqual(['writes-v1']);
+    expect(await without.getServerFeatures(SERVER)).toEqual([]);
+    await expect(failing.getServerFeaturesOrFail(SERVER)).rejects.toThrow(ShareSyncError);
+  });
+
+  test('keeps other errors of a submit as FriendApiError', async () => {
+    const { fetchImpl } = recordingFetch({
+      'POST /shares/s/write-requests': errorBody('session_expired', 401),
+    });
+    const service = ShareSyncService.createInstance(fetchImpl);
+    const request = { requestId: 'r', keyRevision: 1, payload: 'v1.a', signature: 'sig' };
+
+    await expect(service.submitWriteRequestOrFail(SERVER, SESSION, 's', request)).rejects.toThrow(
+      FriendApiError,
+    );
+    expect(await service.submitWriteRequest(SERVER, SESSION, 's', request)).toBeUndefined();
+    expect(await service.listWriteRequests(SERVER, SESSION, 's')).toBeUndefined();
+  });
+});

@@ -23,8 +23,11 @@ export type HabitMetadata = {
   frequencyUnit: number | undefined;
   intervalMode: number;
   type: HabitType;
-  /** Derived from `type` and `recordOnly` if the payload has none, so never `DURATION` or `TIME_OF_DAY` then. */
-  kind: HabitKind;
+  /**
+   * Derived from `type` and `recordOnly` if the payload has none, so never `DURATION` or `TIME_OF_DAY` then.
+   * `undefined` for a kind this version does not know: offer no write controls.
+   */
+  kind: HabitKind | undefined;
   unit: string;
   target: number | undefined;
   targetType: HabitTargetType | undefined;

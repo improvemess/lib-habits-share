@@ -15,6 +15,30 @@ export type ShareEntrySnapshot = {
   deviceId: string;
 };
 
+/** What a friend may do with a share. A hint only: the reader token itself stays read-only. */
+export type SharePermission = 'read' | 'write';
+
+/** The body of a submitted write request with the server's answer state, still sealed. */
+export type SentWriteRequest = {
+  writeRequestId: string;
+  requestId: string;
+  shareId: string;
+  keyRevision: number;
+  payload: string;
+  signature: string;
+  /** Server time. */
+  createdAt: string;
+  /** `null` while unanswered. Not verified yet. */
+  ack: {
+    keyRevision: number;
+    signerIdentityId: string;
+    payload: string;
+    signature: string;
+    /** Server time. */
+    ackedAt: string;
+  } | null;
+};
+
 /** The raw (still encrypted) response of `GET /api/v1/shares/{id}`. */
 export type ShareSnapshot = {
   status: ShareStatus;
@@ -25,6 +49,8 @@ export type ShareSnapshot = {
    * without link-less sharing. After a new revision, read from `since=0` again.
    */
   keyRevision?: number | undefined;
+  /** `undefined` for servers without write requests. */
+  permissions?: SharePermission[] | undefined;
   entries: ShareEntrySnapshot[];
 };
 

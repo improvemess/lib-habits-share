@@ -14,6 +14,7 @@ import {
   type WriteSignatureFields,
 } from './write-request.messages.js';
 import type {
+  OpenOwnWriteRequestInput,
   OpenWriteAckInput,
   OpenWriteRequestInput,
   SealedWriteAck,
@@ -146,6 +147,49 @@ export class WriteRequestService {
       throw new WriteContentInvalidError();
     }
     return request;
+  }
+
+  /** The sender side, for its own list. `undefined` if not signed by itself or not readable. */
+  public openOwnRequest(input: OpenOwnWriteRequestInput): WriteRequest | undefined {
+    try {
+      return this.openOwnRequestOrFail(input);
+    } catch {
+      return undefined;
+    }
+  }
+
+  /**
+   * @throws WriteSignerUnverifiedError if the sender did not sign the item.
+   * @throws WriteContentInvalidError if the payload does not open with this key.
+   */
+  public openOwnRequestOrFail(input: OpenOwnWriteRequestInput): WriteRequest {
+    const { shareId, keyRevision, requestId, payload, signature } = input.item;
+    const verified = this.verify(
+      {
+        x25519PublicKey: input.sender.x25519.publicKey,
+        ed25519PublicKey: input.sender.ed25519.publicKey,
+      },
+      writeSignatureMessage,
+      {
+        serverBaseUrl: input.serverBaseUrl,
+        shareId,
+        keyRevision,
+        signerFingerprint: this.identityService.fingerprintOf(input.sender),
+        peerFingerprint: this.fingerprint(input.ownerRoot),
+        requestId,
+        payload,
+      },
+      signature,
+    );
+    if (!verified) throw new WriteSignerUnverifiedError();
+    try {
+      const aad = this.contextService.writeAad(shareId, keyRevision, requestId);
+      return WriteRequestMapper.fromSignedJsonOrFail(
+        this.cipher.openTextOrFail(input.shareKey, payload, aad),
+      );
+    } catch {
+      throw new WriteContentInvalidError();
+    }
   }
 
   /** The owner side. `undefined` if the acknowledgement breaks a rule or a key or URL is invalid. */

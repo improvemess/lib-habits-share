@@ -56,3 +56,21 @@ describe('ShareSnapshotMapper', () => {
     },
   );
 });
+
+describe('ShareSnapshotMapper permissions', () => {
+  const body = { status: 'active', meta: null, revision: 1, entries: [] };
+
+  test('keeps the known permissions and leaves them out for older servers', () => {
+    expect(
+      ShareSnapshotMapper.fromApiResponse({ ...body, permissions: ['read', 'write', 'admin'] })
+        .permissions,
+    ).toEqual(['read', 'write']);
+    expect(ShareSnapshotMapper.fromApiResponse(body).permissions).toBeUndefined();
+  });
+
+  test('rejects permissions that are no list', () => {
+    expect(() => ShareSnapshotMapper.fromApiResponse({ ...body, permissions: 'write' })).toThrow(
+      /permissions/,
+    );
+  });
+});

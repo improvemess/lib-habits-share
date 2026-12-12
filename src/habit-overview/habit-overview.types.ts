@@ -1,4 +1,5 @@
 import type { HabitEntryState, HabitKind, HabitType } from '../habit-payload/index.js';
+import type { SharePermission } from '../share-sync/index.js';
 
 /** The credentials of one share, as a server keeps them (the share key base64url-encoded). */
 export type ShareConfig = {
@@ -25,6 +26,8 @@ export type HabitListItem = {
   name: string | undefined;
   type: HabitType | undefined;
   kind: HabitKind | undefined;
+  /** Contains `write` if the friend allows write requests. */
+  permissions?: SharePermission[] | undefined;
   color: number | undefined;
   unit: string | undefined;
   historyStart: string | undefined;
@@ -55,6 +58,7 @@ export type HabitEntriesResult = {
   status: ShareListStatus;
   revision: number;
   kind: HabitKind | undefined;
+  permissions?: SharePermission[] | undefined;
   entries: HabitEntryItem[];
   currentStatus: HabitEntryState | 'NONE';
   lastCheckInDate: string | undefined;

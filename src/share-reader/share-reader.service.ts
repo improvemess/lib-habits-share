@@ -75,6 +75,7 @@ export class ShareReaderService {
       status: snapshot.status,
       revision: snapshot.revision,
       keyRevision: snapshot.keyRevision,
+      permissions: snapshot.permissions,
       metadata,
       entries,
     };
