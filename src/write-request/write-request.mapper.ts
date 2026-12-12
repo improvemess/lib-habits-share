@@ -97,24 +97,33 @@ function assertValidAck(raw: Raw): void {
   if (!valid) throw new Error('The acknowledgement breaks a rule of the format');
 }
 
+function toRequest(raw: Raw): WriteRequest {
+  const request = raw as unknown as WriteRequest;
+  return {
+    requestId: request.requestId,
+    shareId: request.shareId,
+    keyRevision: request.keyRevision,
+    date: request.date,
+    op: request.op,
+    state: request.state,
+    value: request.value,
+    timeOfDay: request.timeOfDay,
+    createdAt: request.createdAt,
+    expiresAt: request.expiresAt,
+  };
+}
+
 /** Maps the plaintext JSON of a write request to/from `WriteRequest` and checks its rules. */
 export class WriteRequestMapper {
   public static fromJsonOrFail(encoded: string, kind: HabitKind): WriteRequest {
     const raw = parseVersioned(encoded);
     assertValidRequest(raw, kind);
-    const request = raw as unknown as WriteRequest;
-    return {
-      requestId: request.requestId,
-      shareId: request.shareId,
-      keyRevision: request.keyRevision,
-      date: request.date,
-      op: request.op,
-      state: request.state,
-      value: request.value,
-      timeOfDay: request.timeOfDay,
-      createdAt: request.createdAt,
-      expiresAt: request.expiresAt,
-    };
+    return toRequest(raw);
+  }
+
+  /** For a payload the reader signed itself: its rules were checked when it was sealed. */
+  public static fromSignedJsonOrFail(encoded: string): WriteRequest {
+    return toRequest(parseVersioned(encoded));
   }
 
   public static toJson(request: WriteRequest): string {

@@ -9,12 +9,15 @@ export {
   ShareAccessError,
   ShareNotFoundError,
   ShareSyncError,
+  UnsupportedServerError,
+  WriteSubmitError,
 } from './share-sync.errors.js';
 export type {
   FriendApiErrorCode,
   GrantRedeemFailureReason,
   InvalidFriendLinkReason,
   ShareAccessFailureReason,
+  WriteSubmitFailureReason,
 } from './share-sync.errors.js';
 export { parseFriendLink } from './share-sync.friend-link.js';
 export type {
@@ -36,7 +39,9 @@ export type {
   RegisteredIdentity,
   ResolvedFriendCode,
   SentFriendRequest,
+  SentWriteRequest,
   ShareEntrySnapshot,
+  SharePermission,
   ShareSnapshot,
   ShareStatus,
   VerifiableFriendCode,

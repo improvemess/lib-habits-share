@@ -17,6 +17,7 @@ import type {
   RegisteredIdentity,
   ResolvedFriendCode,
   SentFriendRequest,
+  SentWriteRequest,
 } from './share-sync.types.js';
 
 type Raw = Record<string, unknown>;
@@ -115,7 +116,20 @@ function device(raw: unknown): PeerDevice {
   };
 }
 
-/** Validates and maps the JSON bodies of the friends API (identities, friendships, inbox) to domain types. */
+function writeAnswer(raw: unknown): SentWriteRequest['ack'] {
+  if (raw === null) return null;
+  const what = 'Write request ack';
+  const value = object(raw, what);
+  return {
+    keyRevision: integer(value, 'keyRevision', what),
+    signerIdentityId: text(value, 'signerIdentityId', what),
+    payload: text(value, 'payload', what),
+    signature: text(value, 'signature', what),
+    ackedAt: text(value, 'ackedAt', what),
+  };
+}
+
+/** Validates and maps the JSON bodies of the friends API (identities, friendships, inbox, write requests) to domain types. */
 export class FriendApiMapper {
   public static registeredIdentity(raw: unknown): RegisteredIdentity {
     const what = 'Identity response';
@@ -242,6 +256,34 @@ export class FriendApiMapper {
         devices: list(peer, 'devices', `${what} peer`).map(device),
       },
     };
+  }
+
+  public static sentWriteRequest(raw: unknown): SentWriteRequest {
+    const what = 'Write request';
+    const body = object(raw, what);
+    return {
+      writeRequestId: text(body, 'writeRequestId', what),
+      requestId: text(body, 'requestId', what),
+      shareId: text(body, 'shareId', what),
+      keyRevision: integer(body, 'keyRevision', what),
+      payload: text(body, 'payload', what),
+      signature: text(body, 'signature', what),
+      createdAt: text(body, 'createdAt', what),
+      ack: writeAnswer(body.ack),
+    };
+  }
+
+  public static sentWriteRequests(raw: unknown): SentWriteRequest[] {
+    return list(raw, 'writeRequests', 'Write requests response').map((item) =>
+      FriendApiMapper.sentWriteRequest(item),
+    );
+  }
+
+  public static serverFeatures(raw: unknown): string[] {
+    const { features } = object(raw, 'Discovery response');
+    // Servers before the friends features answer without the field.
+    if (!Array.isArray(features)) return [];
+    return (features as unknown[]).filter((feature) => typeof feature === 'string');
   }
 
   public static inbox(raw: unknown): InboxItem[] {

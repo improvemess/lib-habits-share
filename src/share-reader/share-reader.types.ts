@@ -1,5 +1,5 @@
 import type { HabitEntry, HabitMetadata } from '../habit-payload/index.js';
-import type { ShareStatus } from '../share-sync/index.js';
+import type { SharePermission, ShareStatus } from '../share-sync/index.js';
 
 export type ShareCredentials = {
   shareId: string;
@@ -19,6 +19,8 @@ export type SharedHabit = {
   revision: number;
   /** The key revision the server reports; `undefined` for servers without link-less sharing. */
   keyRevision?: number | undefined;
+  /** Contains `write` if the owner accepts write requests; `undefined` for servers without them. */
+  permissions?: SharePermission[] | undefined;
   /** `undefined` once the share has ended (its `meta` is cleared server-side). */
   metadata: HabitMetadata | undefined;
   entries: DatedHabitEntry[];

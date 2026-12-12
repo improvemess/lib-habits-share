@@ -60,8 +60,7 @@ describe('HabitMetadataMapper', () => {
     ['YES_NO', { type: 'YES_NO' }, 'YES_NO'],
     ['NUMERICAL', { type: 'NUMERICAL', unit: 'min' }, 'MEASURABLE'],
     ['record-only', { type: 'NUMERICAL', recordOnly: true }, 'RECORD_ONLY'],
-    ['unknown kind', { type: 'NUMERICAL', kind: 'LOCATION' }, 'MEASURABLE'],
-  ])('derives the kind of a %s payload without a known kind', (_case, fields, expected) => {
+  ])('derives the kind of a %s payload without a kind', (_case, fields, expected) => {
     const encoded = JSON.stringify({
       v: 1,
       name: 'Run',
@@ -73,6 +72,15 @@ describe('HabitMetadataMapper', () => {
     });
 
     expect(HabitMetadataMapper.fromJsonOrFail(encoded).kind).toBe(expected);
+  });
+
+  test('derives no kind for an unknown one', () => {
+    const encoded = JSON.stringify({
+      ...JSON.parse(HabitMetadataMapper.toJson(mockHabitMetadata)),
+      kind: 'LOCATION',
+    });
+
+    expect(HabitMetadataMapper.fromJsonOrFail(encoded).kind).toBeUndefined();
   });
 
   test('rejects an unsupported version', () => {

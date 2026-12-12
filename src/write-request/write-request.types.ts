@@ -90,6 +90,18 @@ export type OpenWriteRequestInput = VerifyWriteRequestInput & {
   kind: HabitKind;
 };
 
+export type OpenOwnWriteRequestInput = {
+  serverBaseUrl: string;
+  /** The share key of `item.keyRevision`. */
+  shareKey: Buffer;
+  /** The device that sent the request. */
+  sender: ShareIdentity;
+  /** The pinned root of the owner. */
+  ownerRoot: DevicePublicKeys;
+  /** An item of the sender's list `GET /api/v1/shares/{shareId}/write-requests`. */
+  item: SealedWriteRequest & { shareId: string };
+};
+
 export type SealWriteAckInput = {
   serverBaseUrl: string;
   /** The share key of the current revision. */

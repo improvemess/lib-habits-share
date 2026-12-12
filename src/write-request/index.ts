@@ -1,4 +1,5 @@
 export { WriteRequestService } from './write-request.service.js';
+export { WriteRequestMapper } from './write-request.mapper.js';
 export {
   WriteContentInvalidError,
   WriteRequestError,
@@ -7,6 +8,7 @@ export {
 export type { WriteFailureCode } from './write-request.errors.js';
 export type {
   IncomingWriteRequest,
+  OpenOwnWriteRequestInput,
   OpenWriteAckInput,
   OpenWriteRequestInput,
   SealedWriteAck,

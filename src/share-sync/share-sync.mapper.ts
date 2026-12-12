@@ -1,7 +1,18 @@
 import { ShareSyncError } from './share-sync.errors.js';
-import type { ShareEntrySnapshot, ShareSnapshot, ShareStatus } from './share-sync.types.js';
+import type {
+  ShareEntrySnapshot,
+  SharePermission,
+  ShareSnapshot,
+  ShareStatus,
+} from './share-sync.types.js';
 
 const STATUSES: readonly ShareStatus[] = ['active', 'inactive', 'ended'];
+
+function parsePermissions(raw: unknown): SharePermission[] | undefined {
+  if (raw === undefined) return undefined;
+  if (!Array.isArray(raw)) throw new ShareSyncError('Share response has invalid "permissions"');
+  return (raw as unknown[]).filter((item) => item === 'read' || item === 'write');
+}
 
 function parseEntry(raw: unknown): ShareEntrySnapshot {
   if (typeof raw !== 'object' || raw === null) {
@@ -54,6 +65,7 @@ export class ShareSnapshotMapper {
       meta: typeof body.meta === 'string' ? body.meta : undefined,
       revision: body.revision,
       keyRevision: body.keyRevision,
+      permissions: parsePermissions(body.permissions),
       entries: body.entries.map(parseEntry),
     };
   }

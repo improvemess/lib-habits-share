@@ -48,6 +48,10 @@ export type FriendApiErrorCode =
   | 'grant_already_redeemed'
   | 'grant_expired'
   | 'share_ended'
+  | 'write_not_allowed'
+  | 'request_id_conflict'
+  | 'write_already_acked'
+  | 'write_request_not_found'
   | 'rate_limited';
 
 /**
@@ -99,6 +103,37 @@ export class ShareAccessError extends ShareSyncError {
   ) {
     super(`Reading the share was refused (${reason}, status ${status})`);
     this.name = 'ShareAccessError';
+  }
+}
+
+export type WriteSubmitFailureReason =
+  | 'not-allowed'
+  | 'key-rotated'
+  | 'request-id-conflict'
+  | 'signature-invalid'
+  | 'share-ended'
+  | 'rate-limited';
+
+/**
+ * The server refused a write request. `not-allowed`: the friend has not allowed writing to this
+ * share; `key-rotated`: fetch the inbox and submit again with the new key (the same `requestId` is
+ * fine); `request-id-conflict`: draw a new `requestId`; `rate-limited`: try again later.
+ */
+export class WriteSubmitError extends ShareSyncError {
+  constructor(
+    public readonly reason: WriteSubmitFailureReason,
+    public readonly status: number,
+  ) {
+    super(`Submitting the write request was refused (${reason}, status ${status})`);
+    this.name = 'WriteSubmitError';
+  }
+}
+
+/** The habits-server does not offer the feature, for example `writes-v1`. */
+export class UnsupportedServerError extends ShareSyncError {
+  constructor(public readonly feature: string) {
+    super(`The server does not support "${feature}"`);
+    this.name = 'UnsupportedServerError';
   }
 }
 

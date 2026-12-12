@@ -51,8 +51,8 @@ function parsePause(raw: unknown): HabitPause {
   return { start: pause.start, end: pause.end };
 }
 
-function parseKind(raw: unknown, type: HabitType, recordOnly: boolean): HabitKind {
-  if (HABIT_KINDS.includes(raw as HabitKind)) return raw as HabitKind;
+function parseKind(raw: unknown, type: HabitType, recordOnly: boolean): HabitKind | undefined {
+  if (raw !== undefined) return HABIT_KINDS.find((kind) => kind === raw);
   if (type === 'YES_NO') return 'YES_NO';
   return recordOnly ? 'RECORD_ONLY' : 'MEASURABLE';
 }
