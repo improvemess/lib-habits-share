@@ -39,4 +39,6 @@ export type {
   ShareEntrySnapshot,
   ShareSnapshot,
   ShareStatus,
+  VerifiableFriendCode,
+  VerifiableFriendCodeOptions,
 } from './share-sync.types.js';

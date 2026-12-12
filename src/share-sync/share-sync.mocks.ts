@@ -68,3 +68,23 @@ export const mockFriendshipBody = {
     ],
   },
 };
+
+export type RecordedCall = { method: string; url: string; body: unknown };
+
+/** Routes are keyed `METHOD /path` below `/api/v1`; anything else answers 599. */
+export function mockRoutedFetch(
+  serverBaseUrl: string,
+  routes: Record<string, () => Response>,
+): { fetchImpl: FetchLike; calls: RecordedCall[] } {
+  const calls: RecordedCall[] = [];
+  const fetchImpl = vi.fn((input: string | URL | Request, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input.toString();
+    const method = init?.method ?? 'GET';
+    const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined;
+    calls.push({ method, url, body });
+    const path = url.replace(`${serverBaseUrl}/api/v1`, '');
+    const route = new Map(Object.entries(routes)).get(`${method} ${path}`);
+    return Promise.resolve(route === undefined ? new Response('{}', { status: 599 }) : route());
+  }) as unknown as FetchLike;
+  return { fetchImpl, calls };
+}

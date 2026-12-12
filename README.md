@@ -180,6 +180,8 @@ into its parts. All three forms are understood: `https://<server>[/<base-path>]/
 `missing-code`, `invalid-code`, `missing-fingerprint`, `invalid-fingerprint` or `unsupported-version`;
 its message never contains the code or the fingerprint.
 
+A link may carry `sas=1` (the issuer offers the emoji verification below), returned as `sas: true`.
+
 A link may additionally carry `kind=mcp` (next to `v=1`; in form C as a query parameter), which is returned as
 `kind: 'mcp'`. Without it, or with any other value, `kind` is absent. It is an unauthenticated hint, so use it
 for wording only, never to skip the fingerprint comparison:
@@ -191,12 +193,84 @@ const { serverBaseUrl, code, fingerprint } = parseFriendLink(friendLink);
 // Compare `fingerprint` with the keys the server returns for `code`; keep the manual comparison.
 ```
 
+### Emoji verification
+
+Two friends verify each other by comparing seven emojis instead of 60 digits (habits-server
+`docs/link-less-sharing.md`, section 3.8; server feature `friends-sas-v1`). The library enforces the client rules;
+the caller stores plain JSON records and shows the result.
+
+**Issuer** (creates the friend code, for example a web page of an AI assistant):
+
+1. Create the code with a commitment, and persist `sas` **before** showing the link. Add `sas=1` to the link only if
+   `sas` is defined (the server echoed the commitment).
+2. For every incoming request, before offering accept or decline, call `revealFriendRequest(OrFail)`. It locks the
+   commitment to that request through your `lockStore`, then reveals the own value, then returns the emojis. Safe to
+   repeat on every page load, also after accepting.
+3. Show the result and let the user answer. "They match": `acceptFriendRequest`, check that the accepted peer's keys
+   still give `outcome.requesterFingerprint`, pin them as verified. "They don't match":
+   `declineFriendRequest` (or `removeFriendship`, and drop the pin).
+
+```typescript
+import { SasError, ShareSyncService, type SasIssuerRecord, type SasLockStore } from '@improvemess/lib-habits-share';
+
+const sync = ShareSyncService.createInstance();
+
+// 1
+const { friendCode, sas } = await sync.createVerifiableFriendCodeOrFail(serverBaseUrl, sessionToken, {
+  issuerFingerprint, // computed from your own keys
+  displayName: 'AI assistant',
+});
+if (sas !== undefined) await storage.addSasRecord(sas);
+
+// 2, later
+const lockStore: SasLockStore = {
+  // Must be an atomic compare-and-set: an existing lock is never replaced, and a failed write rejects.
+  lockOnce: (commitment, lock) =>
+    storage.updateSasRecord(commitment, (record: SasIssuerRecord) => emojis.lockIssuerRecord(record, lock)),
+};
+try {
+  const outcome = await sync.revealFriendRequestOrFail(serverBaseUrl, sessionToken, request, {
+    ownFingerprints: [issuerFingerprint],
+    lockStore,
+  });
+  if (outcome.status === 'emojis') {
+    show(outcome.emojis.map((e) => `${e.emoji} ${e.names.en}`)); // all seven, in order, with names
+  } else {
+    showDigits(outcome.requesterFingerprint, outcome.reason); // say why there are no emojis
+  }
+} catch (error) {
+  if (error instanceof SasError) warn(error.code); // sas_conflict, sas_reflection: do not offer to accept
+  else throw error;
+}
+```
+
+Here `emojis` is `EmojiVerificationService.createInstance()`. Drop a record after
+`emojis.issuerRecordKeepUntil(record)`; `issuerNonce` is secret until revealed and does not belong in exports.
+
+**Requester** (opens the link):
+
+1. `resolveFriendCode`, then `emojis.prepareRequestOrFail({ serverBaseUrl, code, resolved, linkSas, linkFingerprint })`.
+   It returns `digits` (no emoji check offered) or `emojis` with a record holding a fresh value. Call it again after
+   every new resolve.
+2. Persist the record, then `sendVerifiableFriendRequestOrFail(sessionToken, record, displayName)`. A missing or
+   wrong echo cancels the request and throws `sas_downgraded`.
+3. Later, `emojis.checkRevealOrFail(record, outgoingRequest, ownPublicKeys)` on the outgoing request (pending or
+   accepted): `waiting`, `digits` (`not-revealed`) or `emojis`. On `sas_commitment_mismatch`, cancel the request or
+   remove the friendship.
+
+Digit fallbacks carry a `reason`: `not-offered`, `no-verification`, `no-requester-value`, `unknown-commitment` or
+`not-revealed`. `SasError.code` is `sas_downgraded`, `sas_commitment_mismatch`, `sas_conflict`, `sas_reflection`,
+`fingerprint_mismatch` or `peer_key_changed`. "Verified" is the user's answer only, never derived from a link or the
+server. `SAS_EMOJIS` is the table with stable `id`s and English and German names; `computeCommitment`,
+`computeEmojis` and `emojisFromIndices` (store the indices with the pin) are available on their own.
+
 ### Domains
 
 - `crypto` — `ShareCipherService`: AES-256-GCM seal/open matching `v1.` + base64url(nonce‖ciphertext‖tag).
 - `share-context` — `ShareContextService`: builds the AAD binding a ciphertext to its share and purpose (plus the legacy AAD of app versions before the rename, still accepted when reading).
 - `habit-payload` — `HabitMetadataMapper` / `HabitEntryMapper`: decrypted JSON ↔ `HabitMetadata` / `HabitEntry`.
 - `friend-grant` — `ShareIdentityService` (device identities, fingerprint, signed messages) and `FriendGrantService` (seal/unseal grants, sender signature) for link-less sharing.
+- `emoji-verification` — `EmojiVerificationService`: commitment, emojis and the client security rules; `SAS_EMOJIS`.
 - `share-sync` — `ShareSyncService`: the friends API, grants inbox and share reads of a habits-server instance; `parseFriendLink`: splits a friends link into server, code and fingerprint.
 - `share-reader` — `ShareReaderService`: the main entry point, composing the above into `readShare(OrFail)`.
 - `habit-overview` — `HabitOverviewService`: lists and reads a set of shares with per-share error isolation, plus the `fields` selection and TSV rendering shared by the MCP servers.
@@ -204,3 +278,11 @@ const { serverBaseUrl, code, fingerprint } = parseFriendLink(friendLink);
 
 Every operation that can fail has a base variant (returns `undefined`) and an `OrFail` variant (throws a
 descriptive error) — see the corresponding `*.errors.ts` files for the error types.
+
+## Third-party material
+
+The emoji table and its English and German names come from the SAS emoji table of the
+[Matrix specification](https://github.com/matrix-org/matrix-spec/blob/main/data-definitions/sas-emoji.json),
+Copyright The Matrix.org Foundation C.I.C. and contributors, licensed under the
+Apache License 2.0 (copy in `licenses/matrix-spec-LICENSE`). Changes: converted to TypeScript, ids added, other
+languages left out.

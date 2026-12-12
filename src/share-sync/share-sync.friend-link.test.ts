@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { loadLinkLessVectors } from '../test-vectors/link-less-sharing.mocks.js';
 import { InvalidFriendLinkError } from './share-sync.errors.js';
 import { parseFriendLink } from './share-sync.friend-link.js';
 
@@ -127,5 +128,19 @@ describe('parseFriendLink', () => {
       expect(message).not.toContain(CODE);
       expect(message).not.toContain(FP);
     }
+  });
+});
+
+describe('parseFriendLink with the sas hint', () => {
+  const links = loadLinkLessVectors().sas.friendLinks;
+
+  test.each(Object.entries(links))('reports sas for %s', (_form, link) => {
+    expect(parseFriendLink(link).sas).toBe(true);
+  });
+
+  test.each(['', '&sas=0', '&sas=true'])('omits sas for "%s"', (suffix) => {
+    const link = links.thirdPartyHosted.replace('&sas=1', suffix);
+
+    expect(parseFriendLink(link)).not.toHaveProperty('sas');
   });
 });

@@ -35,6 +35,8 @@ export type FriendApiErrorCode =
   | 'already_friends'
   | 'friend_limit_reached'
   | 'friend_request_not_pending'
+  | 'sas_already_revealed'
+  | 'sas_unavailable'
   | 'key_revision_conflict'
   | 'key_rotated'
   | 'identity_expired'

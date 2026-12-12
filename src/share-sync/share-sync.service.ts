@@ -1,4 +1,11 @@
 import {
+  EmojiVerificationService,
+  SasError,
+  type SasIssuerOutcome,
+  type SasRequesterRecord,
+  type SasRevealOptions,
+} from '../emoji-verification/index.js';
+import {
   ShareIdentityService,
   type IdentityRegistration,
   type ShareIdentity,
@@ -31,6 +38,8 @@ import type {
   ResolvedFriendCode,
   SentFriendRequest,
   ShareSnapshot,
+  VerifiableFriendCode,
+  VerifiableFriendCodeOptions,
 } from './share-sync.types.js';
 
 export type FetchLike = typeof fetch;
@@ -77,14 +86,20 @@ export class ShareSyncService {
     fetchImpl: FetchLike = fetch,
     timeoutMs = DEFAULT_TIMEOUT_MS,
     identityService: ShareIdentityService = ShareIdentityService.createInstance(),
+    emojiService: EmojiVerificationService = EmojiVerificationService.createInstance(
+      identityService,
+    ),
   ): ShareSyncService {
-    return new ShareSyncService(fetchImpl, timeoutMs, identityService);
+    return new ShareSyncService(fetchImpl, timeoutMs, identityService, emojiService);
   }
 
   constructor(
     private readonly fetchImpl: FetchLike = fetch,
     private readonly timeoutMs: number = DEFAULT_TIMEOUT_MS,
     private readonly identityService: ShareIdentityService = ShareIdentityService.createInstance(),
+    private readonly emojiService: EmojiVerificationService = EmojiVerificationService.createInstance(
+      identityService,
+    ),
   ) {}
 
   public async getShare(
@@ -230,6 +245,86 @@ export class ShareSyncService {
     return FriendApiMapper.createdFriendCode(await response.json());
   }
 
+  /**
+   * Issuer: like `createFriendCode`, with a commitment to a fresh value for the emoji
+   * verification. Persist `sas` before showing the code.
+   */
+  public async createVerifiableFriendCode(
+    serverBaseUrl: string,
+    sessionToken: string,
+    options: VerifiableFriendCodeOptions,
+  ): Promise<VerifiableFriendCode | undefined> {
+    return this.attempt(() =>
+      this.createVerifiableFriendCodeOrFail(serverBaseUrl, sessionToken, options),
+    );
+  }
+
+  public async createVerifiableFriendCodeOrFail(
+    serverBaseUrl: string,
+    sessionToken: string,
+    options: VerifiableFriendCodeOptions,
+  ): Promise<VerifiableFriendCode> {
+    const { issuerFingerprint, ...codeOptions } = options;
+    const draft = this.emojiService.createIssuerDraftOrFail(serverBaseUrl, issuerFingerprint);
+    const friendCode = await this.createFriendCodeOrFail(serverBaseUrl, sessionToken, {
+      ...codeOptions,
+      sasCommitment: draft.commitment,
+    });
+    const echoed = friendCode.sasCommitment === draft.commitment;
+    return {
+      friendCode,
+      sas: echoed
+        ? { ...draft, code: friendCode.code, expiresAt: friendCode.expiresAt }
+        : undefined,
+    };
+  }
+
+  /**
+   * Issuer: call it for an incoming request before offering to accept or decline. It locks the
+   * commitment to this request through `options.lockStore`, reveals the own value
+   * (`POST /api/v1/friend-requests/{requestId}/reveal`) and returns the emojis, or `digits` with
+   * the reason. Safe to repeat, also after accepting. Throws a {@link SasError}
+   * (`sas_conflict`, `sas_reflection`): show no emojis and do not offer to accept.
+   */
+  public async revealFriendRequest(
+    serverBaseUrl: string,
+    sessionToken: string,
+    request: FriendRequest,
+    options: SasRevealOptions,
+  ): Promise<SasIssuerOutcome | undefined> {
+    return this.attempt(() =>
+      this.revealFriendRequestOrFail(serverBaseUrl, sessionToken, request, options),
+    );
+  }
+
+  public async revealFriendRequestOrFail(
+    serverBaseUrl: string,
+    sessionToken: string,
+    request: FriendRequest,
+    options: SasRevealOptions,
+  ): Promise<SasIssuerOutcome> {
+    return this.emojiService.revealToRequesterOrFail(
+      serverBaseUrl,
+      request,
+      options,
+      async (sasNonce) => {
+        try {
+          await this.call(
+            'POST',
+            serverBaseUrl,
+            `/friend-requests/${encodeURIComponent(request.requestId)}/reveal`,
+            { sessionToken, body: { sasNonce } },
+          );
+        } catch (error) {
+          if (error instanceof FriendApiError && error.code === 'sas_already_revealed') {
+            throw new SasError('sas_conflict');
+          }
+          throw error;
+        }
+      },
+    );
+  }
+
   /** `GET /api/v1/friend-codes/{code}`: the issuer's public keys. Compare their fingerprint with the link's. */
   public async resolveFriendCode(
     serverBaseUrl: string,
@@ -256,9 +351,10 @@ export class ShareSyncService {
     sessionToken: string,
     code: string,
     displayName?: string,
+    sasNonce?: string,
   ): Promise<SentFriendRequest | undefined> {
     return this.attempt(() =>
-      this.sendFriendRequestOrFail(serverBaseUrl, sessionToken, code, displayName),
+      this.sendFriendRequestOrFail(serverBaseUrl, sessionToken, code, displayName, sasNonce),
     );
   }
 
@@ -267,14 +363,55 @@ export class ShareSyncService {
     sessionToken: string,
     code: string,
     displayName?: string,
+    sasNonce?: string,
   ): Promise<SentFriendRequest> {
     const response = await this.call(
       'POST',
       serverBaseUrl,
       `/friend-codes/${encodeURIComponent(code)}/requests`,
-      { sessionToken, body: displayName === undefined ? {} : { displayName } },
+      { sessionToken, body: { displayName, sasNonce } },
     );
     return FriendApiMapper.sentFriendRequest(await response.json());
+  }
+
+  /**
+   * Requester in emoji mode: sends the request of a persisted record
+   * (`EmojiVerificationService.prepareRequest`) and checks the echo. If the server did not keep the
+   * values or shows other keys, the request is cancelled and a `sas_downgraded` {@link SasError}
+   * is thrown. Repeating it with the same record is only for network errors.
+   */
+  public async sendVerifiableFriendRequest(
+    sessionToken: string,
+    record: SasRequesterRecord,
+    displayName?: string,
+  ): Promise<SentFriendRequest | undefined> {
+    return this.attempt(() =>
+      this.sendVerifiableFriendRequestOrFail(sessionToken, record, displayName),
+    );
+  }
+
+  public async sendVerifiableFriendRequestOrFail(
+    sessionToken: string,
+    record: SasRequesterRecord,
+    displayName?: string,
+  ): Promise<SentFriendRequest> {
+    const sent = await this.sendFriendRequestOrFail(
+      record.serverBaseUrl,
+      sessionToken,
+      record.code,
+      displayName,
+      record.requesterNonce,
+    );
+    if (
+      sent.sas?.commitment !== record.commitment ||
+      sent.sas.requesterNonce !== record.requesterNonce ||
+      sent.issuer.x25519PublicKey !== record.issuer.x25519PublicKey ||
+      sent.issuer.ed25519PublicKey !== record.issuer.ed25519PublicKey
+    ) {
+      await this.cancelFriendRequest(record.serverBaseUrl, sessionToken, sent.requestId);
+      throw new SasError('sas_downgraded');
+    }
+    return sent;
   }
 
   /** `GET /api/v1/friend-requests?direction=...` */

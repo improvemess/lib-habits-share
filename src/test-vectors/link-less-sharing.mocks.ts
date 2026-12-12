@@ -62,6 +62,42 @@ export type LinkLessVectors = {
     thirdPartyHosted: string;
     customScheme: string;
   };
+  sas: {
+    server: string;
+    code: string;
+    issuerFingerprint: string;
+    requesterFingerprint: string;
+    issuerNonce: string;
+    requesterNonce: string;
+    commitment: string;
+    indices: number[];
+    ids: string[];
+    emojis: string[];
+    commitmentMismatch: {
+      name: string;
+      server: string;
+      issuerFingerprint: string;
+      issuerNonce: string;
+      commitment: string;
+    }[];
+    different: {
+      name: string;
+      server: string;
+      code: string;
+      issuerFingerprint: string;
+      requesterFingerprint: string;
+      issuerNonce: string;
+      requesterNonce: string;
+      indices: number[];
+    }[];
+    bitExtraction: { digestHex: string; indices: number[] }[];
+    friendLinks: {
+      habitsServerHosted: string;
+      thirdPartyHosted: string;
+      customScheme: string;
+    };
+    emojiTable: { index: number; id: string; emoji: string; name: string }[];
+  };
 };
 
 /**
