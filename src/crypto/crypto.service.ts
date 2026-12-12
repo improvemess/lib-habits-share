@@ -15,15 +15,19 @@ const ALGORITHM = 'aes-256-gcm';
  * for (see `ShareContextService`), so it cannot be replayed elsewhere.
  */
 export class ShareCipherService {
-  public static createInstance(): ShareCipherService {
-    return new ShareCipherService();
+  public static createInstance(
+    randomNonce: () => Buffer = () => randomBytes(NONCE_BYTES),
+  ): ShareCipherService {
+    return new ShareCipherService(randomNonce);
   }
+
+  constructor(private readonly randomNonce: () => Buffer = () => randomBytes(NONCE_BYTES)) {}
 
   public seal(key: Buffer, plaintext: Buffer, aad: Buffer): SealedPayload {
     if (key.length !== KEY_BYTES) {
       throw new Error(`A share key has ${KEY_BYTES} bytes`);
     }
-    const nonce = randomBytes(NONCE_BYTES);
+    const nonce = this.randomNonce();
     const cipher = createCipheriv(ALGORITHM, key, nonce);
     cipher.setAAD(aad);
     const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
