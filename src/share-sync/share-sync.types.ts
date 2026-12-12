@@ -1,3 +1,4 @@
+import type { SasExchange, SasIssuerRecord } from '../emoji-verification/index.js';
 import type { PeerDevice } from '../friend-grant/index.js';
 
 export type ReaderCredentials = {
@@ -37,6 +38,8 @@ export type FriendLink = {
   version: number;
   /** `'mcp'` if the link says its issuer is an MCP server. An unauthenticated hint, for wording only. */
   kind?: 'mcp';
+  /** `true` if the link says its issuer committed to a value for the emoji verification. */
+  sas?: true;
 };
 
 /** A friend's (or the issuer's) public identity as habits-server returns it. */
@@ -77,10 +80,14 @@ export type CreatedFriendCode = {
   url: string;
   fingerprint: string;
   expiresAt: string;
+  /** The echo of the sent commitment; `undefined` if the server did not store one. */
+  sasCommitment?: string | undefined;
 };
 
 export type ResolvedFriendCode = {
   issuer: FriendPeerKeys;
+  /** The issuer's commitment for the emoji verification, if the code has one. */
+  sasCommitment?: string | undefined;
   expiresAt: string;
 };
 
@@ -91,6 +98,7 @@ export type SentFriendRequest = {
   state: FriendRequestState;
   issuer: FriendPeerKeys;
   expiresAt: string;
+  sas?: SasExchange | undefined;
 };
 
 export type FriendRequestDirection = 'incoming' | 'outgoing';
@@ -102,6 +110,8 @@ export type FriendRequest = {
   peer: FriendPeerKeys;
   createdAt: string;
   expiresAt: string;
+  /** `undefined` if the friend code had no commitment. */
+  sas?: SasExchange | undefined;
 };
 
 export type AcceptedFriendRequest = {
@@ -151,4 +161,20 @@ export type FriendCodeOptions = {
   displayName?: string;
   /** Lifetime in hours, up to 168. The server's default is 24. */
   ttlHours?: number;
+  /** Commitment of the emoji verification; `createVerifiableFriendCode` sets it for you. */
+  sasCommitment?: string;
+};
+
+export type VerifiableFriendCodeOptions = Omit<FriendCodeOptions, 'sasCommitment'> & {
+  /** The own canonical fingerprint, computed from the own keys. */
+  issuerFingerprint: string;
+};
+
+export type VerifiableFriendCode = {
+  friendCode: CreatedFriendCode;
+  /**
+   * Persist it before showing the code, and only then add `sas=1` to the link. `undefined` if the
+   * server did not echo the commitment: no `sas=1`, compare the digits.
+   */
+  sas: SasIssuerRecord | undefined;
 };

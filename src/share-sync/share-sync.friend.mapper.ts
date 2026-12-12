@@ -1,3 +1,4 @@
+import type { SasExchange } from '../emoji-verification/index.js';
 import type { DeviceEndorsement, PeerDevice } from '../friend-grant/index.js';
 import { ShareSyncError } from './share-sync.errors.js';
 import type {
@@ -82,6 +83,16 @@ function peerKeys(raw: unknown, what: string): FriendPeerKeys {
   };
 }
 
+function sasExchange(raw: unknown, what: string): SasExchange | undefined {
+  if (raw === null || raw === undefined) return undefined;
+  const value = object(raw, `${what} sas`);
+  return {
+    commitment: text(value, 'commitment', `${what} sas`),
+    requesterNonce: optionalText(value, 'requesterNonce', `${what} sas`),
+    issuerNonce: optionalText(value, 'issuerNonce', `${what} sas`),
+  };
+}
+
 function endorsement(raw: unknown, what: string): DeviceEndorsement | null {
   if (raw === null || raw === undefined) return null;
   const value = object(raw, what);
@@ -146,6 +157,7 @@ export class FriendApiMapper {
       url: text(body, 'url', what),
       fingerprint: text(body, 'fingerprint', what),
       expiresAt: text(body, 'expiresAt', what),
+      sasCommitment: optionalText(body, 'sasCommitment', what),
     };
   }
 
@@ -155,6 +167,7 @@ export class FriendApiMapper {
     return {
       issuer: peerKeys(body.issuer, `${what} issuer`),
       expiresAt: text(body, 'expiresAt', what),
+      sasCommitment: optionalText(body, 'sasCommitment', what),
     };
   }
 
@@ -166,6 +179,7 @@ export class FriendApiMapper {
       state: oneOf(body, 'state', REQUEST_STATES, what),
       issuer: peerKeys(body.issuer, `${what} issuer`),
       expiresAt: text(body, 'expiresAt', what),
+      sas: sasExchange(body.sas, what),
     };
   }
 
@@ -180,6 +194,7 @@ export class FriendApiMapper {
         peer: peerKeys(request.peer, `${what} peer`),
         createdAt: text(request, 'createdAt', what),
         expiresAt: text(request, 'expiresAt', what),
+        sas: sasExchange(request.sas, what),
       };
     });
   }

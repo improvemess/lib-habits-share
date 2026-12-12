@@ -17,7 +17,8 @@ type Parts = { server: string | null; code: string | null; params: URLSearchPara
  * - C: `improvemess-habits://friend?s=<server>&c=<code>&fp=<fingerprint>&v=1`
  *
  * The version is mandatory; an unknown one is an error. An optional `kind=mcp` next to it is
- * reported as `kind`; any other value is ignored. The link carries no secret, but the thrown
+ * reported as `kind`, and an optional `sas=1` (the issuer offers the emoji verification) as
+ * `sas`; any other value of either is ignored. The link carries no secret, but the thrown
  * {@link InvalidFriendLinkError} never contains the code or the fingerprint either.
  */
 export function parseFriendLink(friendLink: string): FriendLink {
@@ -57,7 +58,9 @@ export function parseFriendLink(friendLink: string): FriendLink {
     fingerprint,
     version: SUPPORTED_VERSION,
   };
-  return params.get('kind') === 'mcp' ? { ...link, kind: 'mcp' } : link;
+  if (params.get('kind') === 'mcp') link.kind = 'mcp';
+  if (params.get('sas') === '1') link.sas = true;
+  return link;
 }
 
 function splitParts(url: URL): Parts {
