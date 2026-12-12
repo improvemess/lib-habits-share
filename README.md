@@ -146,6 +146,10 @@ Reading after revocation or key rotation: `getShareOrFail` / `readShareOrFail` t
 the sharer to share again) or `stale-key` (the key was rotated: fetch the inbox, a grant with a higher
 `keyRevision` for the known share replaces key, reader token and revision; then read from `since=0`).
 `SharedHabit.keyRevision` and `ShareSnapshot.keyRevision` report the revision (`undefined` on older servers).
+Pass the sharer's display name as the optional `ShareConfig.sharedBy` (for example the sender of the grant)
+and `HabitOverviewService` returns it as `sharedBy` on each `HabitListItem` (also on failed ones) and on the
+`getEntries` result, so "how is Anna doing?" can be answered. It is `undefined` for shares without a name.
+
 `HabitOverviewService.listShares` isolates each share and sets `errorReason` (`access-revoked`,
 `reader-expired`, `stale-key` — also for a key that no longer decrypts —, `not-found`, `other`) on failed items.
 

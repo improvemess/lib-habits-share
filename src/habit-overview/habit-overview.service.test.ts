@@ -184,3 +184,45 @@ describe('HabitOverviewService.getEntries', () => {
     );
   });
 });
+
+describe('HabitOverviewService sharer name', () => {
+  const named: ShareConfig = { ...share, sharedBy: 'Anna Example' };
+
+  it('carries the name into the list item of a readable share', async () => {
+    const reader = makeReader(() => Promise.resolve(sharedHabit));
+    const service = HabitOverviewService.createInstance(reader, makeSummarizer());
+
+    const habits = await service.listShares([named]);
+
+    expect(habits[0]?.sharedBy).toBe('Anna Example');
+  });
+
+  it('keeps the name on a share that could not be read', async () => {
+    const reader = makeReader(() => Promise.reject(new Error('boom')));
+    const service = HabitOverviewService.createInstance(reader, makeSummarizer());
+
+    const habits = await service.listShares([named]);
+
+    expect(habits[0]?.sharedBy).toBe('Anna Example');
+  });
+
+  it('carries the name into the entries result', async () => {
+    const reader = makeReader(() => Promise.resolve(sharedHabit));
+    const service = HabitOverviewService.createInstance(reader, makeSummarizer());
+
+    const result = await service.getEntries([named], 'share-1');
+
+    expect(result?.sharedBy).toBe('Anna Example');
+  });
+
+  it('leaves the name undefined for a share without one', async () => {
+    const reader = makeReader(() => Promise.resolve(sharedHabit));
+    const service = HabitOverviewService.createInstance(reader, makeSummarizer());
+
+    const habits = await service.listShares([share]);
+    const result = await service.getEntries([share], 'share-1');
+
+    expect(habits[0]?.sharedBy).toBeUndefined();
+    expect(result?.sharedBy).toBeUndefined();
+  });
+});

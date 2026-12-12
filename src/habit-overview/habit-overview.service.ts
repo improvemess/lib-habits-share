@@ -66,6 +66,7 @@ export class HabitOverviewService {
     return {
       shareId: share.shareId,
       label: share.label,
+      sharedBy: share.sharedBy,
       status: shared.status,
       revision: shared.revision,
       entries: shared.entries.map((entry) => ({
@@ -87,6 +88,7 @@ export class HabitOverviewService {
       return {
         shareId: share.shareId,
         label: share.label,
+        sharedBy: share.sharedBy,
         status: shared.status,
         name: shared.metadata?.name,
         type: shared.metadata?.type,
@@ -104,6 +106,7 @@ export class HabitOverviewService {
       return {
         shareId: share.shareId,
         label: share.label,
+        sharedBy: share.sharedBy,
         status: 'error',
         name: undefined,
         type: undefined,

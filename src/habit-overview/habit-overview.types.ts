@@ -7,6 +7,8 @@ export type ShareConfig = {
   serverBaseUrl: string;
   readerToken: string;
   key: string;
+  /** Display name of the friend who shared the habit, if the caller knows it. */
+  sharedBy?: string | undefined;
 };
 
 /** Why a share could not be read, for a UI: `stale-key` also covers a key that no longer decrypts. */
@@ -18,6 +20,7 @@ type ShareListStatus = 'active' | 'inactive' | 'ended' | 'error';
 export type HabitListItem = {
   shareId: string;
   label: string;
+  sharedBy?: string | undefined;
   status: ShareListStatus;
   name: string | undefined;
   type: HabitType | undefined;
@@ -41,6 +44,7 @@ export type HabitEntryItem = {
 export type HabitEntriesResult = {
   shareId: string;
   label: string;
+  sharedBy?: string | undefined;
   status: ShareListStatus;
   revision: number;
   entries: HabitEntryItem[];
