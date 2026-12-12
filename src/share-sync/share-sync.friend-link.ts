@@ -16,7 +16,8 @@ type Parts = { server: string | null; code: string | null; params: URLSearchPara
  * - B: `https://<host>/friend#s=<server>&c=<code>&fp=<fingerprint>&v=1` (hosted by a third party)
  * - C: `improvemess-habits://friend?s=<server>&c=<code>&fp=<fingerprint>&v=1`
  *
- * The version is mandatory; an unknown one is an error. The link carries no secret, but the thrown
+ * The version is mandatory; an unknown one is an error. An optional `kind=mcp` next to it is
+ * reported as `kind`; any other value is ignored. The link carries no secret, but the thrown
  * {@link InvalidFriendLinkError} never contains the code or the fingerprint either.
  */
 export function parseFriendLink(friendLink: string): FriendLink {
@@ -50,7 +51,13 @@ export function parseFriendLink(friendLink: string): FriendLink {
     throw new InvalidFriendLinkError('invalid-fingerprint', 'The fingerprint has an invalid shape');
   }
 
-  return { serverBaseUrl: normalizeServer(server), code, fingerprint, version: SUPPORTED_VERSION };
+  const link: FriendLink = {
+    serverBaseUrl: normalizeServer(server),
+    code,
+    fingerprint,
+    version: SUPPORTED_VERSION,
+  };
+  return params.get('kind') === 'mcp' ? { ...link, kind: 'mcp' } : link;
 }
 
 function splitParts(url: URL): Parts {
