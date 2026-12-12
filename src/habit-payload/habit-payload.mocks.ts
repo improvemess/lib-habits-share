@@ -10,6 +10,7 @@ export const mockHabitMetadata: HabitMetadata = {
   frequencyUnit: undefined,
   intervalMode: 0,
   type: 'YES_NO',
+  kind: 'YES_NO',
   unit: '',
   target: undefined,
   targetType: undefined,

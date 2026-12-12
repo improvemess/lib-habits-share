@@ -22,6 +22,7 @@ function sealedSnapshot(legacy = false): { meta: string; entryData: string } {
       frequencyUnit: undefined,
       intervalMode: 0,
       type: 'YES_NO',
+      kind: 'YES_NO',
       unit: '',
       target: undefined,
       targetType: undefined,

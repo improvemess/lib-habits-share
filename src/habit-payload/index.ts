@@ -3,6 +3,7 @@ export { HabitEntryMapper } from './habit-entry.mapper.js';
 export type {
   HabitEntry,
   HabitEntryState,
+  HabitKind,
   HabitMetadata,
   HabitPause,
   HabitTargetType,

@@ -1,4 +1,4 @@
-import type { HabitEntryState, HabitType } from '../habit-payload/index.js';
+import type { HabitEntryState, HabitKind, HabitType } from '../habit-payload/index.js';
 
 /** The credentials of one share, as a server keeps them (the share key base64url-encoded). */
 export type ShareConfig = {
@@ -24,6 +24,7 @@ export type HabitListItem = {
   status: ShareListStatus;
   name: string | undefined;
   type: HabitType | undefined;
+  kind: HabitKind | undefined;
   color: number | undefined;
   unit: string | undefined;
   historyStart: string | undefined;
@@ -53,6 +54,7 @@ export type HabitEntriesResult = {
   sharedBy?: string | undefined;
   status: ShareListStatus;
   revision: number;
+  kind: HabitKind | undefined;
   entries: HabitEntryItem[];
   currentStatus: HabitEntryState | 'NONE';
   lastCheckInDate: string | undefined;

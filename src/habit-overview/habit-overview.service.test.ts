@@ -28,6 +28,7 @@ const sharedHabit: SharedHabit = {
     frequencyUnit: undefined,
     intervalMode: 0,
     type: 'YES_NO',
+    kind: 'YES_NO',
     unit: '',
     target: undefined,
     targetType: undefined,
@@ -81,6 +82,7 @@ describe('HabitOverviewService.listShares', () => {
         status: 'active',
         name: 'Running',
         type: 'YES_NO',
+        kind: 'YES_NO',
         color: 1,
         unit: '',
         historyStart: '2026-01-01',
@@ -163,6 +165,7 @@ describe('HabitOverviewService.getEntries', () => {
 
     expect(result).toMatchObject({ shareId: 'share-1', label: 'Anna', revision: 3 });
     expect(result?.entries).toEqual([{ date: '2026-12-01', state: 'YES', value: undefined }]);
+    expect(result?.kind).toBe('YES_NO');
   });
 
   it('propagates a read failure', async () => {
