@@ -3,6 +3,25 @@ import { readFileSync } from 'node:fs';
 type Pair = { privateKey: string; publicKey: string };
 type Identity = { x25519: Pair; ed25519: Pair };
 
+type WriteVector = {
+  server: string;
+  shareId: string;
+  keyRevision: number;
+  requestId: string;
+  shareKeyHex: string;
+  nonceHex: string;
+  plaintext: string;
+  aad: string;
+  payload: string;
+  signerFingerprint: string;
+  peerFingerprint: string;
+  signerEd25519PublicKey: string;
+  message: string;
+  signature: string;
+  negativeSignature: { name: string; message: string; signature: string }[];
+  negativeOpen: { name: string; aad: string; payload: string; shareKeyHex: string }[];
+};
+
 export type LinkLessVectors = {
   keys: {
     sharer: Identity;
@@ -98,6 +117,8 @@ export type LinkLessVectors = {
     };
     emojiTable: { index: number; id: string; emoji: string; name: string }[];
   };
+  writeRequest: WriteVector;
+  writeAck: WriteVector;
 };
 
 /**

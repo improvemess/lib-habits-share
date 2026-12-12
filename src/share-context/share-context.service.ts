@@ -38,6 +38,19 @@ export class ShareContextService {
     );
   }
 
+  /** The AAD of a sealed write request. */
+  public writeAad(shareId: string, keyRevision: number, requestId: string): Buffer {
+    return Buffer.from(`${CONTEXT_PREFIX}:write:${shareId}:${keyRevision}:${requestId}`, 'utf8');
+  }
+
+  /** The AAD of the sealed acknowledgement of a write request. */
+  public writeAckAad(shareId: string, keyRevision: number, requestId: string): Buffer {
+    return Buffer.from(
+      `${CONTEXT_PREFIX}:write-ack:${shareId}:${keyRevision}:${requestId}`,
+      'utf8',
+    );
+  }
+
   /** @deprecated Only for payloads sealed before the rename; removed once no client seals with it. */
   public legacyMetadataAad(shareId: string): Buffer {
     return Buffer.from(`${LEGACY_CONTEXT_PREFIX}:meta:${shareId}`, 'utf8');

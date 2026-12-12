@@ -198,6 +198,39 @@ const { serverBaseUrl, code, fingerprint } = parseFriendLink(friendLink);
 // Compare `fingerprint` with the keys the server returns for `code`; keep the manual comparison.
 ```
 
+### Write requests
+
+A friend can record an entry in a shared habit; the owner's device decides (habits-server
+`docs/link-less-sharing.md`, section 17). `WriteRequestService` does the cryptography of both sides. A signature only
+counts if the signing device chains to the pinned root you pass in, so hand over the root and the device list, not a
+single key. The HTTP calls are not part of this library yet.
+
+```typescript
+import { WriteRequestService } from '@improvemess/lib-habits-share';
+
+const writes = WriteRequestService.createInstance();
+
+// Sender: the body of POST /api/v1/shares/{shareId}/write-requests
+const body = writes.sealRequestOrFail({
+  serverBaseUrl, shareKey, sender: identity, ownerRoot, kind: habit.kind,
+  request: {
+    requestId: randomUUID(), shareId, keyRevision, date: '2026-12-12', op: 'set', state: 'YES',
+    createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString(),
+  },
+});
+
+// Sender: `ack` of its request list; `undefined` counts as no answer
+const answer = writes.openAck({
+  serverBaseUrl, shareKey: keyOfRevision(ack.keyRevision), shareId, requestId: body.requestId,
+  sender: identity, ownerRoot, ownerDevices: friendship.peer.devices, ack,
+});
+```
+
+The owner calls `verifyRequest` or `openRequest(OrFail)` with an item of the pending list and answers with
+`sealAck(OrFail)`. `openRequestOrFail` throws `WriteSignerUnverifiedError` (ignore the request) or
+`WriteContentInvalidError` (answer `rejected`, reason `invalid`). Policy (permission, allowed days, expiry, repeated
+request ids, conflicts) is up to the app. A sender that has seen `undone` must never go back to `applied`.
+
 ### Emoji verification
 
 Two friends verify each other by comparing seven emojis instead of 60 digits (habits-server
@@ -277,6 +310,7 @@ server. `SAS_EMOJIS` is the table with stable `id`s and English and German names
 - `friend-grant` — `ShareIdentityService` (device identities, fingerprint, signed messages) and `FriendGrantService` (seal/unseal grants, sender signature) for link-less sharing.
 - `emoji-verification` — `EmojiVerificationService`: commitment, emojis and the client security rules; `SAS_EMOJIS`.
 - `share-sync` — `ShareSyncService`: the friends API, grants inbox and share reads of a habits-server instance; `parseFriendLink`: splits a friends link into server, code and fingerprint.
+- `write-request` — `WriteRequestService`: seals, signs, verifies and opens write requests and their acknowledgements.
 - `share-reader` — `ShareReaderService`: the main entry point, composing the above into `readShare(OrFail)`.
 - `habit-overview` — `HabitOverviewService`: lists and reads a set of shares with per-share error isolation, plus the `fields` selection and TSV rendering shared by the MCP servers.
 - `habit-summary` — `HabitSummaryService`: status, current streak, and 30-day completion rate from entries.
