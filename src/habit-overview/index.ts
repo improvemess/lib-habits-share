@@ -1,4 +1,5 @@
 export { HabitOverviewService } from './habit-overview.service.js';
+export { InvalidDateRangeError } from './habit-overview.errors.js';
 export {
   parseFieldsParam,
   selectFields,
@@ -7,6 +8,7 @@ export {
   tsvCell,
 } from './habit-overview.fields.js';
 export type {
+  EntryDateRange,
   HabitEntriesResult,
   HabitEntryItem,
   HabitListItem,
