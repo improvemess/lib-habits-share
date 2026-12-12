@@ -182,7 +182,11 @@ into its parts. All three forms are understood: `https://<server>[/<base-path>]/
 `improvemess-habits://friend?s=<server>&c=<code>&fp=<fingerprint>&v=1`. `v` is mandatory. It throws an
 `InvalidFriendLinkError` whose `reason` is `malformed-url`, `missing-server`, `invalid-server`,
 `missing-code`, `invalid-code`, `missing-fingerprint`, `invalid-fingerprint` or `unsupported-version`;
-its message never contains the code or the fingerprint:
+its message never contains the code or the fingerprint.
+
+A link may additionally carry `kind=mcp` (next to `v=1`; in form C as a query parameter), which is returned as
+`kind: 'mcp'`. Without it, or with any other value, `kind` is absent. It is an unauthenticated hint, so use it
+for wording only, never to skip the fingerprint comparison:
 
 ```typescript
 import { parseFriendLink } from '@improvemess/lib-habits-share';

@@ -39,6 +39,22 @@ describe('parseFriendLink', () => {
     expect(parseFriendLink(link)).toEqual(EXPECTED);
   });
 
+  test.each([
+    ['form A', `${SERVER}/friend/${CODE}#fp=${FP}&v=1`],
+    ['form B', `https://mcp.example.org/friend#s=${ENCODED_SERVER}&c=${CODE}&fp=${FP}&v=1`],
+    ['form C', `improvemess-habits://friend?s=${ENCODED_SERVER}&c=${CODE}&fp=${FP}&v=1`],
+  ])('reports kind=mcp in %s', (_form, link) => {
+    expect(parseFriendLink(`${link}&kind=mcp`)).toEqual({ ...EXPECTED, kind: 'mcp' });
+  });
+
+  test.each(['', '&kind=', '&kind=app', '&kind=MCP'])(
+    'reports no kind for the suffix "%s"',
+    (suffix) => {
+      const link = parseFriendLink(`${SERVER}/friend/${CODE}#fp=${FP}&v=1${suffix}`);
+      expect(link).toStrictEqual(EXPECTED);
+    },
+  );
+
   test('normalizes the server (trailing slash, case, default port)', () => {
     const server = encodeURIComponent('https://Habits.Example.com:443/habits/');
     const link = `improvemess-habits://friend?s=${server}&c=${CODE}&fp=${FP}&v=1`;

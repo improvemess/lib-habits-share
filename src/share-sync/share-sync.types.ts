@@ -35,6 +35,8 @@ export type FriendLink = {
   /** The issuer's canonical 60-digit fingerprint, to pin the key on first contact. */
   fingerprint: string;
   version: number;
+  /** `'mcp'` if the link says its issuer is an MCP server. An unauthenticated hint, for wording only. */
+  kind?: 'mcp';
 };
 
 /** The parts of an invite link (`https://<server>/invite/<code>#k=<key>&v=1`). */
