@@ -37,15 +37,6 @@ export type FriendLink = {
   version: number;
 };
 
-/** The parts of an invite link (`https://<server>/invite/<code>#k=<key>&v=1`). */
-export type InviteLink = {
-  serverBaseUrl: string;
-  code: string;
-  /** The share key from the URL fragment. Treat it as a secret. */
-  key: string;
-  version: number;
-};
-
 /** A friend's (or the issuer's) public identity as habits-server returns it. */
 export type FriendPeerKeys = {
   identityId: string;
