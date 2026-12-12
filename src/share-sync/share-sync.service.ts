@@ -6,14 +6,12 @@ import {
 import {
   FriendApiError,
   GrantRedeemError,
-  InviteRedeemError,
   ShareAccessError,
   ShareNotFoundError,
   ShareSyncError,
   type FriendApiErrorCode,
   type ShareAccessFailureReason,
   type GrantRedeemFailureReason,
-  type InviteFailureReason,
 } from './share-sync.errors.js';
 import { FriendApiMapper } from './share-sync.friend.mapper.js';
 import { ShareSnapshotMapper } from './share-sync.mapper.js';
@@ -28,7 +26,6 @@ import type {
   IdentityChallenge,
   IdentitySession,
   InboxItem,
-  ReaderCredentials,
   RedeemedGrant,
   RegisteredIdentity,
   ResolvedFriendCode,
@@ -42,27 +39,6 @@ const DEFAULT_TIMEOUT_MS = 5000;
 
 function withoutTrailingSlash(url: string): string {
   return url.replace(/\/+$/, '');
-}
-
-const REASON_BY_CODE: Record<string, InviteFailureReason> = {
-  invite_not_found: 'invalid',
-  invite_already_redeemed: 'already-redeemed',
-  invite_expired: 'expired',
-  share_ended: 'share-ended',
-};
-
-/**
- * Maps a failed redeem response to a typed error. Uses the machine-readable `code` of
- * habits-server; older servers without it are told apart by status and message only as far
- * as possible (404 is invalid, other 410s stay a generic {@link ShareSyncError}).
- */
-async function redeemErrorFrom(response: Response): Promise<ShareSyncError> {
-  const body = (await response.json().catch(() => undefined)) as { code?: unknown } | undefined;
-  const code = typeof body?.code === 'string' ? body.code : undefined;
-  const reason = code === undefined ? undefined : REASON_BY_CODE[code];
-  if (reason !== undefined) return new InviteRedeemError(reason, response.status);
-  if (response.status === 404) return new InviteRedeemError('invalid', response.status);
-  return new ShareSyncError(`Invite redemption failed with status ${response.status}`);
 }
 
 const REDEEM_REASON_BY_CODE: Partial<Record<string, GrantRedeemFailureReason>> = {
@@ -91,7 +67,7 @@ type RequestOptions = {
 };
 
 /**
- * Talks to one habits-server instance: redeems invites, reads shares and, for link-less sharing,
+ * Talks to one habits-server instance: reads shares and, for link-less sharing,
  * registers an identity, signs in, handles friend codes, requests and friendships and reads the
  * grants inbox. Never sees or needs a share key or a private key. The calls that take a
  * `sessionToken` need the `it_...` token of `signIn(OrFail)`.
@@ -110,40 +86,6 @@ export class ShareSyncService {
     private readonly timeoutMs: number = DEFAULT_TIMEOUT_MS,
     private readonly identityService: ShareIdentityService = ShareIdentityService.createInstance(),
   ) {}
-
-  public async redeemInvite(
-    serverBaseUrl: string,
-    code: string,
-    displayName?: string,
-  ): Promise<ReaderCredentials | undefined> {
-    try {
-      return await this.redeemInviteOrFail(serverBaseUrl, code, displayName);
-    } catch {
-      return undefined;
-    }
-  }
-
-  public async redeemInviteOrFail(
-    serverBaseUrl: string,
-    code: string,
-    displayName?: string,
-  ): Promise<ReaderCredentials> {
-    const url = `${withoutTrailingSlash(serverBaseUrl)}/api/v1/invites/${encodeURIComponent(code)}/redeem`;
-    const body = displayName !== undefined ? { displayName } : {};
-    const response = await this.fetchWithTimeout(url, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    if (!response.ok) {
-      throw await redeemErrorFrom(response);
-    }
-    const payload = (await response.json()) as Record<string, unknown>;
-    if (typeof payload.shareId !== 'string' || typeof payload.readerToken !== 'string') {
-      throw new ShareSyncError('Invite redemption response is missing "shareId" or "readerToken"');
-    }
-    return { shareId: payload.shareId, readerToken: payload.readerToken };
-  }
 
   public async getShare(
     serverBaseUrl: string,
