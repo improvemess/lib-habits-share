@@ -282,7 +282,7 @@ Two friends verify each other by comparing seven emojis instead of 60 digits (ha
 `docs/link-less-sharing.md`, section 3.8; server feature `friends-sas-v1`). The library enforces the client rules;
 the caller stores plain JSON records and shows the result.
 
-**Issuer** (creates the friend code, for example a web page of an AI assistant):
+**Issuer** (creates the friend code, for example a web page of a connected service):
 
 1. Create the code with a commitment, and persist `sas` **before** showing the link. Add `sas=1` to the link only if
    `sas` is defined (the server echoed the commitment).
@@ -301,7 +301,7 @@ const sync = ShareSyncService.createInstance();
 // 1
 const { friendCode, sas } = await sync.createVerifiableFriendCodeOrFail(serverBaseUrl, sessionToken, {
   issuerFingerprint, // computed from your own keys
-  displayName: 'AI assistant',
+  displayName: 'Connected service',
 });
 if (sas !== undefined) await storage.addSasRecord(sas);
 
