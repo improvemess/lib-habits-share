@@ -35,6 +35,14 @@ describe('HabitSummaryService', () => {
     expect(summary.currentStreakDays).toBe(3);
   });
 
+  test('a reference date without an entry does not end the streak', () => {
+    const service = HabitSummaryService.createInstance();
+    const entries = [entry('2026-12-06', 'YES'), entry('2026-12-07', 'YES')];
+
+    expect(service.summarize(entries, '2026-12-08').currentStreakDays).toBe(2);
+    expect(service.summarize(entries, '2026-12-09').currentStreakDays).toBe(0);
+  });
+
   test('stops the streak at a missing day', () => {
     const service = HabitSummaryService.createInstance();
     const entries = [entry('2026-12-08', 'YES'), entry('2026-12-07', 'YES')];
@@ -70,13 +78,13 @@ describe('HabitSummaryService', () => {
     expect(summary.currentStreakDays).toBe(1);
   });
 
-  test('an UNKNOWN day at the reference date breaks the current streak but not the last check-in', () => {
+  test('an UNKNOWN day at the reference date is still open and does not break the streak', () => {
     const service = HabitSummaryService.createInstance();
     const entries = [entry('2026-12-08', 'UNKNOWN'), entry('2026-12-07', 'YES')];
 
     const summary = service.summarize(entries, '2026-12-08');
 
-    expect(summary.currentStreakDays).toBe(0);
+    expect(summary.currentStreakDays).toBe(1);
     expect(summary.currentStatus).toBe('YES');
     expect(summary.lastCheckInDate).toBe('2026-12-07');
   });

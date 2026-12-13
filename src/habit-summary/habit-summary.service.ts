@@ -40,7 +40,9 @@ export class HabitSummaryService {
       lastCheckInDate !== undefined ? (byDate.get(lastCheckInDate)?.state ?? 'NONE') : 'NONE';
 
     let currentStreakDays = 0;
-    let streakCursor = referenceDate;
+    // A day without an entry yet does not end the streak: it is not over.
+    const open = (byDate.get(referenceDate)?.state ?? 'UNKNOWN') === 'UNKNOWN';
+    let streakCursor = open ? previousDate(referenceDate) : referenceDate;
     for (
       let entry = byDate.get(streakCursor);
       entry !== undefined;
