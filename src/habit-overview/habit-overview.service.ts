@@ -71,8 +71,12 @@ export class HabitOverviewService {
     private readonly summarizer: HabitSummaryService,
   ) {}
 
-  public async listShares(shares: ShareConfig[]): Promise<HabitListItem[]> {
-    return Promise.all(shares.map((share) => this.describeShare(share)));
+  /**
+   * `referenceDate` (`YYYY-MM-DD`) is the caller's "today" for streak and completion rate;
+   * without it the current UTC date is used.
+   */
+  public async listShares(shares: ShareConfig[], referenceDate?: string): Promise<HabitListItem[]> {
+    return Promise.all(shares.map((share) => this.describeShare(share, referenceDate)));
   }
 
   /**
@@ -84,13 +88,14 @@ export class HabitOverviewService {
     shareIdOrLabel: string,
     since?: number,
     range: EntryDateRange = {},
+    referenceDate?: string,
   ): Promise<HabitEntriesResult | undefined> {
     assertValidRange(range);
     const share = findShare(shares, shareIdOrLabel);
     if (share === undefined) return undefined;
 
     const shared = await this.reader.readShareOrFail(toCredentials(share), since);
-    const summary = this.summarizer.summarize(shared.entries);
+    const summary = this.summarizer.summarize(shared.entries, referenceDate);
 
     return {
       shareId: share.shareId,
@@ -114,10 +119,13 @@ export class HabitOverviewService {
     };
   }
 
-  private async describeShare(share: ShareConfig): Promise<HabitListItem> {
+  private async describeShare(
+    share: ShareConfig,
+    referenceDate: string | undefined,
+  ): Promise<HabitListItem> {
     try {
       const shared = await this.reader.readShareOrFail(toCredentials(share));
-      const summary = this.summarizer.summarize(shared.entries);
+      const summary = this.summarizer.summarize(shared.entries, referenceDate);
       return {
         shareId: share.shareId,
         label: share.label,

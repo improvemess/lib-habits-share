@@ -267,7 +267,7 @@ describe('HabitOverviewService.getEntries date range', () => {
 
     await service.getEntries([share], 'share-1', undefined, { from: '2027-01-01' });
 
-    expect(summarizer.summarize).toHaveBeenCalledWith(habit.entries);
+    expect(summarizer.summarize).toHaveBeenCalledWith(habit.entries, undefined);
   });
 
   it('does not pass the range on to the reader', async () => {
@@ -298,5 +298,20 @@ describe('HabitOverviewService.getEntries date range', () => {
       InvalidDateRangeError,
     );
     expect(readShareOrFail).not.toHaveBeenCalled();
+  });
+});
+
+describe('reference date', () => {
+  const reader = (): ShareReaderService => makeReader(() => Promise.resolve(sharedHabit));
+
+  it('is passed to the summary by listShares and getEntries', async () => {
+    const summarizer = makeSummarizer();
+    const service = HabitOverviewService.createInstance(reader(), summarizer);
+
+    await service.listShares([share], '2026-12-02');
+    await service.getEntries([share], 'share-1', undefined, {}, '2026-12-03');
+
+    expect(summarizer.summarize).toHaveBeenNthCalledWith(1, sharedHabit.entries, '2026-12-02');
+    expect(summarizer.summarize).toHaveBeenNthCalledWith(2, sharedHabit.entries, '2026-12-03');
   });
 });
