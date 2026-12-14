@@ -110,3 +110,64 @@ describe('HabitSummaryService', () => {
     expect(summary.completionRateLast30Days).toBeCloseTo(3 / 30);
   });
 });
+
+function jointEntry(
+  date: string,
+  doneCount: number,
+  range: { from?: string; to?: string } = {},
+): DatedHabitEntry {
+  return {
+    ...entry(date, 'UNKNOWN'),
+    joint: { done: doneCount === 2, doneCount, memberCount: 2, ...range },
+  };
+}
+
+describe('HabitSummaryService.findJointResult', () => {
+  const service = HabitSummaryService.createInstance();
+
+  test('takes the entry of the day for the unit of one day', () => {
+    const entries = [jointEntry('2027-01-04', 1), jointEntry('2027-01-05', 2)];
+
+    expect(service.findJointResult(entries, '2027-01-04')?.doneCount).toBe(1);
+  });
+
+  test('takes a longer unit for every day of its range', () => {
+    const entries = [jointEntry('2027-01-04', 2, { from: '2027-01-04', to: '2027-01-10' })];
+
+    expect(service.findJointResult(entries, '2027-01-10')?.done).toBe(true);
+    expect(service.findJointResult(entries, '2027-01-11')).toBeUndefined();
+  });
+
+  test('takes the latest entry date of several rolling windows', () => {
+    const entries = [
+      jointEntry('2027-01-13', 2, { from: '2027-01-07', to: '2027-01-13' }),
+      jointEntry('2027-01-12', 1, { from: '2027-01-06', to: '2027-01-12' }),
+    ];
+
+    expect(service.findJointResult(entries, '2027-01-10')?.doneCount).toBe(2);
+  });
+
+  test('has no result for a day without one', () => {
+    const entries = [entry('2027-01-04', 'YES')];
+
+    expect(service.findJointResult(entries, '2027-01-04')).toBeUndefined();
+    expect(() => service.findJointResultOrFail(entries, '2027-01-04')).toThrow(/2027-01-04/);
+  });
+
+  test('returns the result in the strict variant', () => {
+    const entries = [jointEntry('2027-01-04', 2)];
+
+    expect(service.findJointResultOrFail(entries, '2027-01-04').done).toBe(true);
+  });
+
+  test('does not count an UNKNOWN entry with a result as a check-in', () => {
+    const summary = service.summarize(
+      [entry('2027-01-03', 'YES'), jointEntry('2027-01-04', 1)],
+      '2027-01-04',
+    );
+
+    expect(summary).toEqual(
+      expect.objectContaining({ lastCheckInDate: '2027-01-03', currentStreakDays: 1 }),
+    );
+  });
+});

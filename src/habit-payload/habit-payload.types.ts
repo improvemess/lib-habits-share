@@ -1,3 +1,5 @@
+import type { HabitJoint, JointDayResult } from './habit-joint.types.js';
+
 export type HabitType = 'YES_NO' | 'NUMERICAL';
 
 /** What one entry of a habit records, finer than `HabitType` (times of day and durations are `NUMERICAL` too). */
@@ -38,10 +40,14 @@ export type HabitMetadata = {
   countDays: boolean;
   recordOnly: boolean;
   pauses: HabitPause[];
+  /** Set for habits that are done together. */
+  joint?: HabitJoint | undefined;
 };
 
 /** One day's manual entry, decrypted from an entry's `data` ciphertext. */
 export type HabitEntry = {
   state: HabitEntryState;
   value: number | undefined;
+  /** What the group of a joint habit did; absent means there is no result, not that it was missed. */
+  joint?: JointDayResult | undefined;
 };

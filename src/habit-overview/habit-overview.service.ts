@@ -1,11 +1,16 @@
 import { DecryptionFailedError } from '../crypto/index.js';
 import { ShareAccessError, ShareNotFoundError } from '../share-sync/index.js';
 import { HabitSummaryService } from '../habit-summary/index.js';
-import { ShareReaderService, type ShareCredentials } from '../share-reader/index.js';
+import {
+  ShareReaderService,
+  type ShareCredentials,
+  type SharedHabit,
+} from '../share-reader/index.js';
 import { InvalidDateRangeError } from './habit-overview.errors.js';
 import type {
   EntryDateRange,
   HabitEntriesResult,
+  HabitJointStatus,
   HabitListItem,
   ShareConfig,
   ShareErrorReason,
@@ -111,11 +116,30 @@ export class HabitOverviewService {
           date: entry.date,
           state: entry.state,
           value: entry.value,
+          ...(entry.joint === undefined ? {} : { joint: entry.joint }),
         })),
+      ...this.describeJoint(shared, referenceDate),
       currentStatus: summary.currentStatus,
       lastCheckInDate: summary.lastCheckInDate,
       currentStreakDays: summary.currentStreakDays,
       completionRateLast30Days: summary.completionRateLast30Days,
+    };
+  }
+
+  private describeJoint(
+    shared: SharedHabit,
+    referenceDate: string = new Date().toISOString().slice(0, 10),
+  ): { joint?: HabitJointStatus } {
+    const id = shared.metadata?.joint?.id;
+    if (id === undefined) return {};
+    const result = this.summarizer.findJointResult(shared.entries, referenceDate);
+    return {
+      joint: {
+        id,
+        doneToday: result?.done,
+        doneCount: result?.doneCount,
+        memberCount: result?.memberCount,
+      },
     };
   }
 
@@ -142,6 +166,7 @@ export class HabitOverviewService {
         lastCheckInDate: summary.lastCheckInDate,
         currentStreakDays: summary.currentStreakDays,
         completionRateLast30Days: summary.completionRateLast30Days,
+        ...this.describeJoint(shared, referenceDate),
         error: undefined,
         errorReason: undefined,
       };

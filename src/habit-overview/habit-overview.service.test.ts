@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DecryptionFailedError } from '../crypto/index.js';
 import { ShareAccessError, ShareNotFoundError } from '../share-sync/index.js';
+import { mockHabitJoint } from '../habit-payload/habit-payload.mocks.js';
 import type { HabitSummary, HabitSummaryService } from '../habit-summary/index.js';
 import type { ShareCredentials, SharedHabit, ShareReaderService } from '../share-reader/index.js';
 import { InvalidDateRangeError } from './habit-overview.errors.js';
@@ -313,5 +314,54 @@ describe('reference date', () => {
 
     expect(summarizer.summarize).toHaveBeenNthCalledWith(1, sharedHabit.entries, '2026-12-02');
     expect(summarizer.summarize).toHaveBeenNthCalledWith(2, sharedHabit.entries, '2026-12-03');
+  });
+});
+
+describe('HabitOverviewService with a joint habit', () => {
+  const jointHabit: SharedHabit = {
+    ...sharedHabit,
+    metadata: sharedHabit.metadata && { ...sharedHabit.metadata, joint: mockHabitJoint },
+    entries: [
+      {
+        state: 'UNKNOWN',
+        value: undefined,
+        joint: { done: false, doneCount: 1, memberCount: 3 },
+        date: '2027-01-04',
+        updatedAt: '2027-01-04T00:00:00Z',
+        deviceId: 'd1',
+      },
+    ],
+  };
+  const service = HabitOverviewService.createInstance(
+    makeReader(() => Promise.resolve(jointHabit)),
+  );
+
+  it('lists the group result of today', async () => {
+    const [habit] = await service.listShares([share], '2027-01-04');
+
+    expect(habit?.joint).toEqual({
+      id: mockHabitJoint.id,
+      doneToday: false,
+      doneCount: 1,
+      memberCount: 3,
+    });
+  });
+
+  it('leaves the result open on a day without one', async () => {
+    const result = await service.getEntries([share], 'share-1', undefined, {}, '2027-01-05');
+
+    expect(result?.joint).toEqual({
+      id: mockHabitJoint.id,
+      doneToday: undefined,
+      doneCount: undefined,
+      memberCount: undefined,
+    });
+    expect(result?.entries[0]?.joint).toEqual({ done: false, doneCount: 1, memberCount: 3 });
+  });
+
+  it('uses the current day without a reference date', async () => {
+    const [habit] = await service.listShares([share]);
+
+    expect(habit?.joint?.id).toBe(mockHabitJoint.id);
   });
 });

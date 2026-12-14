@@ -1,3 +1,4 @@
+import type { JointDayResult } from '../habit-payload/index.js';
 import type { DatedHabitEntry } from '../share-reader/index.js';
 import type { HabitSummary } from './habit-summary.types.js';
 
@@ -28,6 +29,28 @@ function today(): string {
 export class HabitSummaryService {
   public static createInstance(): HabitSummaryService {
     return new HabitSummaryService();
+  }
+
+  /**
+   * The group's result of the unit that contains `date` (`YYYY-MM-DD`): the entry of that day, or
+   * a week, month or year unit with `from <= date <= to`; of several the one with the latest entry
+   * date. `undefined` means there is no result, not that the group missed it.
+   */
+  public findJointResult(entries: DatedHabitEntry[], date: string): JointDayResult | undefined {
+    let found: DatedHabitEntry | undefined;
+    for (const entry of entries) {
+      if (entry.joint === undefined) continue;
+      const { from = entry.date, to = entry.date } = entry.joint;
+      if (from > date || to < date) continue;
+      if (found === undefined || entry.date > found.date) found = entry;
+    }
+    return found?.joint;
+  }
+
+  public findJointResultOrFail(entries: DatedHabitEntry[], date: string): JointDayResult {
+    const result = this.findJointResult(entries, date);
+    if (result === undefined) throw new Error(`No joint result for ${date}`);
+    return result;
   }
 
   public summarize(entries: DatedHabitEntry[], referenceDate: string = today()): HabitSummary {

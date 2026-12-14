@@ -1,4 +1,9 @@
-import type { HabitEntryState, HabitKind, HabitType } from '../habit-payload/index.js';
+import type {
+  HabitEntryState,
+  HabitKind,
+  HabitType,
+  JointDayResult,
+} from '../habit-payload/index.js';
 import type { SharePermission } from '../share-sync/index.js';
 
 /** The credentials of one share, as a server keeps them (the share key base64url-encoded). */
@@ -18,6 +23,19 @@ export type ShareErrorReason =
 
 type ShareListStatus = 'active' | 'inactive' | 'ended' | 'error';
 
+/**
+ * A habit done together. `doneToday`, `doneCount` and `memberCount` are the result of the unit
+ * (day, week, month or year) containing the caller's today, as the sharer's phone last sent it;
+ * all three are `undefined` if there is no result, which does not mean the group missed it.
+ */
+export type HabitJointStatus = {
+  id: string;
+  doneToday: boolean | undefined;
+  doneCount: number | undefined;
+  /** Counting members, without the excused ones. */
+  memberCount: number | undefined;
+};
+
 export type HabitListItem = {
   shareId: string;
   label: string;
@@ -35,6 +53,8 @@ export type HabitListItem = {
   lastCheckInDate: string | undefined;
   currentStreakDays: number;
   completionRateLast30Days: number;
+  /** Only set for joint habits. */
+  joint?: HabitJointStatus | undefined;
   error: string | undefined;
   errorReason: ShareErrorReason | undefined;
 };
@@ -49,6 +69,7 @@ export type HabitEntryItem = {
   date: string;
   state: HabitEntryState;
   value: number | undefined;
+  joint?: JointDayResult | undefined;
 };
 
 export type HabitEntriesResult = {
@@ -64,4 +85,6 @@ export type HabitEntriesResult = {
   lastCheckInDate: string | undefined;
   currentStreakDays: number;
   completionRateLast30Days: number;
+  /** Only set for joint habits. */
+  joint?: HabitJointStatus | undefined;
 };

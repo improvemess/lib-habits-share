@@ -11,6 +11,7 @@ export type {
   EntryDateRange,
   HabitEntriesResult,
   HabitEntryItem,
+  HabitJointStatus,
   HabitListItem,
   ShareConfig,
   ShareErrorReason,
