@@ -156,6 +156,25 @@ entry records, so you can offer and validate the right value. `HabitOverviewServ
 `MEASURABLE` or `RECORD_ONLY`, so a duration or time of day habit of such a sharer shows up as `MEASURABLE`.
 A kind this version does not know is `undefined`: offer no write controls then.
 
+### Joint habits
+
+A joint habit is done together and only counts as done when every member did it (format: improvemess/habits
+[`JOINT_HABITS.md`](https://github.com/improvemess/habits/blob/dev/docs/design/friends/JOINT_HABITS.md)). The sharer's
+app computes the result; the library only reads it:
+
+- `HabitMetadata.joint` (`HabitJoint`) is the sharer's view of the group: id, members, settings. It contains member
+  fingerprints and names, so do not pass it on unfiltered.
+- `HabitEntry.joint` (`JointDayResult`: `done`, `doneCount`, `memberCount`, and `from`/`to` for week, month and year
+  units) is the group's result, independent of `state`. `getEntries` returns it on each entry. A day without an own
+  entry has the state `UNKNOWN` and is no check-in.
+- `HabitListItem.joint` and the `getEntries` result carry `HabitJointStatus`: `id`, `doneToday`, `doneCount` and
+  `memberCount` for the unit containing `referenceDate`. The last three are `undefined` if there is no result, which
+  does not mean that the group missed it. `memberCount - doneCount` members are missing.
+- `HabitSummaryService.findJointResult(entries, date)` (and `findJointResultOrFail`) does the same lookup for any day.
+  Rolling periods move daily, so only the window ending on the sharer's today is up to date.
+
+`HabitJointMapper` maps the two blocks; an invalid block is ignored instead of failing the read.
+
 `HabitOverviewService.getEntries` takes an optional date range to answer questions like "this week" or "in November".
 `from` and `to` are `YYYY-MM-DD` days, both inclusive, and either may be omitted:
 

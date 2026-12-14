@@ -1,3 +1,4 @@
+import { HabitJointMapper } from './habit-joint.mapper.js';
 import type { HabitEntry, HabitEntryState } from './habit-payload.types.js';
 
 const PAYLOAD_VERSION = 1;
@@ -7,6 +8,7 @@ type RawEntry = {
   v?: unknown;
   state?: unknown;
   value?: unknown;
+  joint?: unknown;
 };
 
 /** Maps the plaintext JSON of one entry's `data` to/from `HabitEntry`, matching the Improvemess Habits app's `SharePayloads`. */
@@ -30,16 +32,23 @@ export class HabitEntryMapper {
     }
 
     const state = raw.state as HabitEntryState;
+    const joint = HabitJointMapper.dayResultFromRaw(raw.joint);
+    const result = joint === undefined ? {} : { joint };
     if (state === 'VALUE') {
       if (typeof raw.value !== 'number') {
         throw new Error('Entry state VALUE requires a numeric "value"');
       }
-      return { state, value: raw.value };
+      return { state, value: raw.value, ...result };
     }
-    return { state, value: undefined };
+    return { state, value: undefined, ...result };
   }
 
   public static toJson(entry: HabitEntry): string {
-    return JSON.stringify({ v: PAYLOAD_VERSION, state: entry.state, value: entry.value });
+    return JSON.stringify({
+      v: PAYLOAD_VERSION,
+      state: entry.state,
+      value: entry.value,
+      joint: entry.joint,
+    });
   }
 }

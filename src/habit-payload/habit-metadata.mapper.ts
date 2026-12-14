@@ -1,3 +1,4 @@
+import { HabitJointMapper } from './habit-joint.mapper.js';
 import type {
   HabitKind,
   HabitMetadata,
@@ -41,6 +42,7 @@ type RawMetadata = {
   countDays?: unknown;
   recordOnly?: unknown;
   pauses?: unknown;
+  joint?: unknown;
 };
 
 function parsePause(raw: unknown): HabitPause {
@@ -95,6 +97,8 @@ export class HabitMetadataMapper {
       throw new Error(`Metadata has an unknown "targetType": ${JSON.stringify(raw.targetType)}`);
     }
 
+    const joint = HabitJointMapper.jointFromRaw(raw.joint);
+
     return {
       name: raw.name,
       description: typeof raw.description === 'string' ? raw.description : '',
@@ -116,6 +120,7 @@ export class HabitMetadataMapper {
       countDays: raw.countDays === true,
       recordOnly: raw.recordOnly === true,
       pauses: Array.isArray(raw.pauses) ? raw.pauses.map(parsePause) : [],
+      ...(joint === undefined ? {} : { joint }),
     };
   }
 
@@ -142,6 +147,13 @@ export class HabitMetadataMapper {
       countDays: metadata.countDays ? true : undefined,
       recordOnly: metadata.recordOnly ? true : undefined,
       pauses: metadata.pauses.length > 0 ? metadata.pauses : undefined,
+      joint:
+        metadata.joint === undefined
+          ? undefined
+          : {
+              ...metadata.joint,
+              apart: metadata.joint.apart.length > 0 ? metadata.joint.apart : undefined,
+            },
     });
   }
 }
